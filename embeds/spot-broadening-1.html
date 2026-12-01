@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why spots are not points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+:root{--bg:#0a1019;--panel:#101926;--panel2:#152132;--line:#22324a;--line2:#2c405d;--fg:#eef2f8;--muted:#cdd6e2;
+  --beam:#6cc4ff;--lit:#ffb54a;--plane:#ff8a7a;--teal:#5fe0c8;--vio:#c3a2ff;
+  --f-display:"Instrument Serif",Georgia,serif;--f-body:"IBM Plex Sans",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5;padding:14px max(14px,env(safe-area-inset-left)) 28px}
+.wrap{max-width:1240px;margin:0 auto}
+h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+button{font:500 15px var(--f-body);color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--beam)}button.on{background:#1d3352;border-color:var(--beam);color:#e2f3ff}
+button.play{background:#16314a;border-color:#2f6b97;min-width:92px}
+.stage{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:240px}
+.stage input{flex:1;accent-color:var(--beam)}
+.val{font:500 15px var(--f-mono);color:var(--beam);min-width:150px;text-align:right}
+.now{font:500 17px var(--f-body);color:var(--lit);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:8px;background:#0c1420;border:1px solid var(--line)}
+.cap{margin:8px 0 0;font-size:15px;color:var(--fg)}
+.note{font-size:15px;color:var(--muted);margin:8px 0 0}
+.warn{margin:12px 0 0;padding:9px 12px;border:1px solid rgba(255,181,74,.6);background:rgba(255,181,74,.1);border-radius:8px;color:#ffe2b8;font-size:15px}
+a{color:#9fd8ff}
+.text{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.text p,.text li{font-size:15.5px}
+.refs{font-size:15px;color:var(--muted);padding-left:20px}
+@media (max-width:800px){.grid{grid-template-columns:1fr}.val{min-width:0}}
+</style></head><body><div class="wrap">
+
+<div class="bar">
+  <button id="play" class="play">▶ Play</button>
+  <button data-st="0" class="on">Mosaicity</button>
+  <button data-st="1">Divergence</button>
+  <button data-st="2">Bandwidth</button>
+  <button data-st="3">Crystal size</button>
+  <button data-st="4">Bandwidth + mosaicity</button>
+  <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="loop" checked style="accent-color:#6cc4ff"> Run all in turn</label>
+</div>
+<div class="bar"><div class="stage"><input id="s" type="range" min="0" max="1000" value="0" aria-label="Stage parameter"><span class="val" id="v"></span></div></div>
+<div class="bar" id="bwChips" hidden><span style="font-size:15px">Set bandwidth:</span><button data-bw="0.01">1×10⁻⁴ (Si(111) monochromator)</button><button data-bw="0.5">0.5 %</button><button data-bw="1">1 %</button><button data-bw="4">4 %</button></div>
+<p class="now" id="now"></p>
+
+<div class="grid">
+  <div class="card"><h2>Crystal and beam (real space)</h2><canvas id="rs"></canvas><p class="cap" id="capL"></p></div>
+  <div class="card"><h2>Detector (schematic)</h2><canvas id="dt"></canvas><p class="cap" id="capR"></p></div>
+</div>
+<p class="warn"><b>Very simplified.</b> Each effect is shown on its own, everything else ideal. Spot positions on the detector are computed (cubic cell a = 50 Å, λ = 1 Å, still image, detector 100 mm away), but spot shapes in the full view are drawn 4× larger than the geometry gives (the zoom box is true scale), and the real-space sketches are exaggerated as labelled. For realistic spot shapes and intensities see <a href="../nanobragg.html" target="_top">nanoBragg</a> and the <a href="../nanocrystal-explorer.html" target="_top">nanocrystal diffraction explorer</a>.</p>
+
+<div class="text">
+  <div class="card"><h2>What sets the width of a spot</h2>
+  <p>A perfect, infinite crystal in a perfectly parallel, monochromatic beam would diffract only at exact reciprocal-lattice points on the Ewald sphere. Every real deviation widens the range of conditions that still diffract, so more reflections are (partly) recorded on a still and each spot is stretched in a characteristic direction.</p>
+  <ul>
+    <li><b>Mosaicity η:</b> the crystal is a patchwork of slightly misoriented blocks. Each reciprocal-lattice point is smeared into an arc about the origin, so spots stretch <b>around</b> the rings (tangentially), more at high resolution.</li>
+    <li><b>Divergence (or convergence) δ:</b> the incoming directions fill a cone, which sweeps the Ewald sphere about the origin into a cap. For each reflection only the directions on its Kossel cone diffract, so the spot becomes a short, nearly straight streak roughly perpendicular to the radial direction. Its length is set by the divergence (not by resolution) and its width by the rocking curve. Convergent-beam crystallography exploits this [4]. Modelled here with the crystal at the focus, so every point of the crystal sees the full range of directions; in that case a converging and a diverging beam give the same pattern. Away from the focus each part of the crystal sees a different direction, so position along a streak maps to position in the crystal, with opposite sign for converging and diverging beams.</li>
+    <li><b>Bandwidth Δλ/λ:</b> a range of sphere radii, so many more reflections are recorded, mostly at high resolution; very large bandwidth gives a Laue pattern. For a perfect crystal each reflection picks out the one wavelength that satisfies Bragg's law at its fixed θ, so its spot stays sharp. The radial streaks seen with pink beams come from bandwidth combined with mosaicity or strain: each mosaic block, at a slightly different θ, diffracts its own wavelength to a slightly different 2θ (stage 5).</li>
+    <li><b>Crystal size:</b> a crystal of N unit cells gives reciprocal-lattice points of width ≈ 1/(N a), with subsidiary fringes.</li>
+  </ul></div>
+  <div class="card"><h2>Small crystals: the shape transform</h2>
+  <p>When the beam and its coherence volume are larger than the crystal, the whole crystal scatters coherently and every Bragg spot is the squared Fourier transform of the crystal's shape, centred on its reciprocal-lattice point. For N cells along one direction the profile is |sin(πNx)/sin(πx)|², with central width ∝ 1/N and N − 2 weak fringes between Bragg peaks. If the crystal is larger than the coherence volume, the pattern is an incoherent sum over coherently illuminated patches and the fringes wash out.</p>
+  <p>Build this up from one molecule in <a href="../education-diffraction.html" target="_top">Visualise diffraction</a>, and explore nanocrystal spot shapes in the <a href="../nanocrystal-explorer.html" target="_top">nanocrystal diffraction explorer</a>. The Ewald-sphere picture of all four effects is in the <a href="../ewald-sphere.html" target="_top">Ewald sphere construction</a>.</p>
+  <ol class="refs">
+    <li>U. W. Arndt &amp; A. J. Wonacott (eds) (1977). The Rotation Method in Crystallography. North-Holland.</li>
+    <li>J. M. Holton &amp; K. A. Frankel (2010). Acta Cryst. D66, 393–408.</li>
+    <li>R. A. Kirian et al. (2010). Opt. Express 18, 5713–5723.</li>
+    <li>C. Li et al. (2026). Convergent-beam X-ray crystallography. J. Appl. Cryst. 59, 1200–1218. <a href="https://doi.org/10.1107/S1600576726005236" target="_blank" rel="noopener">doi</a></li>
+  </ol></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const DEG=Math.PI/180,TAU=2*Math.PI,$=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- stages ---------- */
+const NMAX=200,NMIN=5;
+const ST=[
+ {name:'Mosaicity',max:0.6,fmt:s=>`η = ${(0.6*s).toFixed(2)}°`,
+  now:['Mosaicity increasing','Mosaicity decreasing'],
+  capL:'Mosaic blocks across the whole crystal, each with its planes tilted by up to ±η/2 (tilts drawn ×15).',
+  capR:'More reflections are caught, and spots stretch around the rings (tangentially), more at high resolution.'},
+ {name:'Divergence',max:0.2,fmt:s=>`δ = ${(0.2*s).toFixed(3)}° (${(0.2*s*DEG*1000).toFixed(2)} mrad)`,
+  now:['Beam divergence increasing','Beam divergence decreasing'],
+  capL:'A perfect crystal in a beam whose rays arrive over a range of angles δ (fan drawn ×40).',
+  capR:'More reflections are caught, and each spot becomes a short line roughly perpendicular to the radial direction (a cut through that reflection\'s Kossel cone). Its length is set by the divergence, not by resolution.'},
+ {name:'Bandwidth',max:4,fmt:s=>{const v=4*s;return `Δλ/λ = ${v<0.1?(v/100).toExponential(1):v.toFixed(2)+' %'}`;},
+  now:['Bandwidth increasing','Bandwidth decreasing'],
+  capL:'A perfect crystal in a beam containing a range of wavelengths (wavelength spread drawn ×8).',
+  capR:'Many more reflections are caught, mostly at high resolution, but each spot stays sharp: a perfect crystal picks one wavelength per reflection. Radial streaks need mosaicity as well.'},
+ {name:'Crystal size',max:1,fmt:s=>`${nCells(s)} unit cells across (${(nCells(s)*50/10000).toFixed(nCells(s)<20?3:2)} µm)`,
+  now:['Crystal shrinking','Crystal growing'],
+  capL:'A perfect crystal of N × N × N cells, fully inside a coherent beam. Inset: spot profile |sin(πNx)/sin(πx)|² between two Bragg peaks.',
+  capR:'Smaller crystals give broader spots with weak fringes, and many more reflections are caught.'},
+ {name:'Bandwidth + mosaicity',max:4,fmt:s=>{const v=4*s;return `η = 0.30°, Δλ/λ = ${v<0.1?(v/100).toExponential(1):v.toFixed(2)+' %'}`;},
+  now:['Bandwidth increasing (mosaicity fixed at 0.3°)','Bandwidth decreasing (mosaicity fixed at 0.3°)'],
+  capL:'Mosaic blocks (tilts drawn ×15) in a beam with a range of wavelengths. Each block, at a slightly different θ, diffracts its own wavelength.',
+  capR:'Spots now streak radially: a block tilted by α diffracts at 2(θ + α) if the spectrum contains the wavelength it needs. Streak length ≈ 2·min(η, Δλ/λ·tan θ): it grows with resolution until it reaches the mosaic spread.'}
+];
+function nCells(s){return Math.max(NMIN,Math.round(NMAX*Math.pow(NMIN/NMAX,s)));}
+let st=0,s=0,dir=1,hold=0,playing=false,tPrev=null;
+const UP=5.0,HOLD_TOP=1.0,HOLD_BOT=0.8;
+
+/* ---------- reflections (fixed still) ---------- */
+const A=50,LAM=1,K=1/LAM,DIST=100,HW=60,DMIN=1.9,MAG=4,BASE=0.12; // Å, Å, Å⁻¹, mm, mm, Å, display magnification, mm
+function rot(ax,ay,az){const cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay),cz=Math.cos(az),sz=Math.sin(az);
+  return[cz*cy,cz*sy*sx-sz*cx,cz*sy*cx+sz*sx,sz*cy,sz*sy*sx+cz*cx,sz*sy*cx-cz*sx,-sy,cy*sx,cy*cx];}
+const R=rot(23*DEG,37*DEG,11*DEG);
+const EPSMAX=0.012; // keep anything that can ever come into condition
+const REF=[]; {const hm=Math.ceil(A/DMIN);
+ for(let h=-hm;h<=hm;h++)for(let k=-hm;k<=hm;k++)for(let l=-hm;l<=hm;l++){
+  if(!h&&!k&&!l)continue; const q0=[h/A,k/A,l/A]; const qq=Math.hypot(...q0); if(qq>1/DMIN)continue;
+  const q=[R[0]*q0[0]+R[1]*q0[1]+R[2]*q0[2],R[3]*q0[0]+R[4]*q0[1]+R[5]*q0[2],R[6]*q0[0]+R[7]*q0[1]+R[8]*q0[2]];
+  const kv=[q[0],q[1],K+q[2]],kl=Math.hypot(...kv),eps=kl-K; if(Math.abs(eps)>EPSMAX||kv[2]<=0)continue;
+  const x=DIST*kv[0]/kv[2],y=DIST*kv[1]/kv[2]; if(Math.abs(x)>HW||Math.abs(y)>HW)continue;
+  const th=Math.asin(LAM*qq/2); let hs=((h*73856093)^(k*19349663)^(l*83492791))>>>0; hs=Math.imul(hs^(hs>>>15),0x2c1b3c6d)>>>0;
+  REF.push({x,y,r:Math.hypot(x,y),ph:Math.atan2(y,x),eps,q:qq,th,I:0.25+0.75*((hs%1000)/1000)*Math.exp(-8*qq*qq)});
+ }}
+
+const ZREF=(()=>{let best=null;for(const f of REF){if(f.r<22||f.r>40)continue;if(!best||Math.abs(f.eps)<Math.abs(best.eps))best=f;}return best||REF[0];})();
+function bwRad(f,p,ct,tt){ // block tilted by α in the scattering plane needs (λ'−λ0)/λ0 ≈ (Δθ0+α)/tan θ; returns half-range of allowed α (= half-range of 2θ'/2)
+  if(!(p.eta>0&&p.bw>0))return 0; const d0=f.eps/(f.q*ct),hb=p.bw/2*tt;
+  return Math.max(0,Math.min(p.eta/2,-d0+hb)-Math.max(-p.eta/2,-d0-hb));}
+function params(){const p={eta:0,div:0,bw:0,N:NMAX};
+  if(st===0)p.eta=ST[0].max*s*DEG; else if(st===1)p.div=ST[1].max*s*DEG; else if(st===2)p.bw=ST[2].max*s/100; else if(st===3)p.N=nCells(s); else {p.eta=0.3*DEG;p.bw=ST[4].max*s/100;} return p;}
+
+/* ---------- canvases ---------- */
+function prep(cv){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return{g,W:r.width,H:r.height};}
+function label(g,t,x,y,c,al){g.font='15px "IBM Plex Mono",monospace';g.textAlign=al||'left';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0c1420';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);}
+function arrow(g,x0,y0,x1,y1,c,w){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=w||2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+  const a=Math.atan2(y1-y0,x1-x0);g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-10*Math.cos(a-.4),y1-10*Math.sin(a-.4));g.lineTo(x1-10*Math.cos(a+.4),y1-10*Math.sin(a+.4));g.fill();}
+const rnd=(()=>{let a=12345;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})();
+const TILT=Array.from({length:30},()=>2*rnd()-1);
+
+function drawReal(){
+  const {g,W,H}=prep($('rs')),p=params();
+  const cx=W*0.58,cy=H*0.5,cw=W*0.62,chh=H*0.5;
+  const planes=(x0,y0,w,h,ang,sp,col)=>{g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();g.strokeStyle=col;g.lineWidth=1.4;
+    const mx=x0+w/2,my=y0+h/2,L=Math.hypot(w,h);for(let o=-L;o<=L;o+=sp){g.beginPath();g.moveTo(mx-L*Math.cos(ang)-o*Math.sin(ang),my-L*Math.sin(ang)+o*Math.cos(ang));g.lineTo(mx+L*Math.cos(ang)-o*Math.sin(ang),my+L*Math.sin(ang)+o*Math.cos(ang));g.stroke();}g.restore();};
+  const mosaic=()=>{const nx=5,ny=3,bw=cw/nx,bh=chh/ny,x0=cx-cw/2,y0=cy-chh/2;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const t=TILT[j*nx+i]*p.eta/2*15;planes(x0+i*bw+1,y0+j*bh+1,bw-2,bh-2,t,9,'rgba(255,138,122,.85)');
+      g.strokeStyle='rgba(205,214,226,.35)';g.lineWidth=1;g.strokeRect(x0+i*bw,y0+j*bh,bw,bh);}};
+  const waves=()=>{const x0=cx-cw/2,l0=24,cols=['#7fb2ff','#6cc4ff','#5fe0c8'];[-1,0,1].forEach((m,i)=>{const l=l0*(1+m*p.bw/2*8);g.strokeStyle=cols[i];g.lineWidth=1.8;g.beginPath();
+      for(let x=10;x<=x0-6;x+=1){const y=cy+11*Math.sin(TAU*(x0-6-x)/l);x===10?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}); label(g,'beam',14,cy-22,'#6cc4ff');};
+  const spectrum=()=>{
+    const sw=Math.min(250,W*0.46),sh=110,sx=W-sw-10,sy=10; g.fillStyle='rgba(12,20,32,.92)';g.fillRect(sx,sy,sw,sh);g.strokeStyle='rgba(205,214,226,.5)';g.lineWidth=1;g.strokeRect(sx,sy,sw,sh);
+    const fw=Math.max(p.bw,1e-4),R=2.5*fw,px0=sx+12,pw=sw-24,py0=sy+sh-28,ph=sh-52,X=u=>px0+(u/R+1)/2*pw,sg=fw/2.3548;
+    g.strokeStyle='rgba(205,214,226,.6)';g.beginPath();g.moveTo(px0,py0);g.lineTo(px0+pw,py0);g.stroke();
+    g.strokeStyle='#5fe0c8';g.lineWidth=2;g.beginPath();for(let i=0;i<=pw;i++){const u=(i/pw*2-1)*R,v=Math.exp(-0.5*(u/sg)**2),y=py0-v*ph;i?g.lineTo(px0+i,y):g.moveTo(px0+i,y);}g.stroke();
+    const yh=py0-0.5*ph;g.strokeStyle='#ffd29a';g.lineWidth=1;g.beginPath();g.moveTo(X(-fw/2),yh);g.lineTo(X(fw/2),yh);g.stroke();
+    for(const sgn of[-1,1]){g.beginPath();g.moveTo(X(sgn*fw/2),yh-4);g.lineTo(X(sgn*fw/2),yh+4);g.stroke();}
+    g.font='11px "IBM Plex Mono",monospace';g.textAlign='center';g.fillStyle='#ffd29a';g.fillText('FWHM',X(0),yh-6);
+    g.fillStyle='#cdd6e2';const fmt=v=>Math.abs(v)<0.001?(v*100).toFixed(3):(v*100).toFixed(2);
+    for(const u of[-R,0,R]){g.beginPath();g.strokeStyle='rgba(205,214,226,.6)';g.moveTo(X(u),py0);g.lineTo(X(u),py0+3);g.stroke();g.fillText(u===0?'0':(u>0?'+':'')+fmt(u),X(u),py0+14);}
+    g.fillText('(λ − λ₀)/λ₀  (%)',sx+sw/2,py0+25);g.textAlign='left';g.fillStyle='#eef2f8';
+    g.fillText('Δλ/λ = FWHM/λ₀ (Gaussian assumed)',sx+6,sy+13);};
+  if(st===0){ // mosaic blocks
+    mosaic(); const x0=cx-cw/2; arrow(g,14,cy,x0-8,cy,'#6cc4ff',2.5); label(g,'beam',14,cy-12,'#6cc4ff');
+  } else if(st===4){ mosaic(); waves(); spectrum();
+  } else if(st===1){ // divergence fan
+    const x0=cx-cw/2,y0=cy-chh/2; planes(x0,y0,cw,chh,0,9,'rgba(255,138,122,.85)'); g.strokeStyle='rgba(205,214,226,.35)';g.strokeRect(x0,y0,cw,chh);
+    const half=p.div/2*40,n=9,Lr=x0-14; for(let i=0;i<n;i++){const a=n===1?0:-half+2*half*i/(n-1);arrow(g,x0-4-Lr*Math.cos(a),cy-Lr*Math.sin(a),x0-4,cy,'rgba(108,196,255,.9)',1.6);}
+    label(g,'beam',14,cy-Math.max(14,Lr*Math.sin(half)+10),'#6cc4ff');
+    label(g,'modelled: crystal at the focus, so every',x0,y0+chh+22,'#cdd6e2'); label(g,'point sees the full range of directions',x0,y0+chh+40,'#cdd6e2');
+  } else if(st===2){ // bandwidth: three wavelengths
+    const x0=cx-cw/2,y0=cy-chh/2; planes(x0,y0,cw,chh,0,9,'rgba(255,138,122,.85)'); g.strokeStyle='rgba(205,214,226,.35)';g.strokeRect(x0,y0,cw,chh);
+    waves(); spectrum();
+  } else { // crystal size
+    const N=p.N,box=Math.min(cw,chh*1.5); const show=Math.min(N,40),cell=box*0.8/Math.max(show,1)*Math.min(1,N/40+0.0001);
+    const side=Math.min(box*0.8,box*0.8*N/40); const x0=cx-side/2,y0=cy-side/2;
+    g.setLineDash([6,5]);g.strokeStyle='rgba(108,196,255,.75)';g.lineWidth=1.5;g.strokeRect(cx-box/2,cy-box/2,box,box);g.setLineDash([]);
+    label(g,'coherent beam',cx-box/2,cy-box/2-8,'#6cc4ff');
+    if(N<=40){const c=side/N;g.fillStyle='rgba(255,138,122,.95)';for(let i=0;i<N;i++)for(let j=0;j<N;j++){g.beginPath();g.arc(x0+(i+.5)*c,y0+(j+.5)*c,Math.max(0.8,Math.min(3,c*0.28)),0,TAU);g.fill();}}
+    else{g.fillStyle='rgba(255,138,122,.35)';g.fillRect(x0,y0,side,side);label(g,'N > 40: cells too small to draw',cx,cy+side/2+20,'#cdd6e2','center');}
+    g.strokeStyle='rgba(255,138,122,.9)';g.lineWidth=1;g.strokeRect(x0,y0,side,side);
+    // inset profile
+    const sx=12,sy=H-96,sw=W*0.42,sh=80;g.fillStyle='rgba(12,20,32,.9)';g.fillRect(sx,sy,sw,sh);g.strokeStyle='rgba(205,214,226,.5)';g.strokeRect(sx,sy,sw,sh);
+    g.strokeStyle='#ffb54a';g.lineWidth=1.6;g.beginPath();for(let i=0;i<=sw;i++){const x=(i/sw)*1.0-0.0;const u=Math.PI*x;const sn=Math.sin(u);const v=Math.abs(sn)<1e-9?1:(Math.sin(N*u)/(N*sn))**2;const y=sy+sh-6-Math.sqrt(v)*(sh-14);i?g.lineTo(sx+i,y):g.moveTo(sx+i,y);}g.stroke();
+    label(g,'Bragg peak',sx+4,sy+sh+0-sh-6,'#cdd6e2'); label(g,'(√ scale)',sx+sw-4,sy-6,'#cdd6e2','right');
+  }
+  label(g,ST[st].fmt(s),12,24,'#ffb54a');
+}
+
+function drawDet(){
+  const {g,W,H}=prep($('dt')),p=params();
+  const px=Math.min(W,H)/(2*HW),cx=W/2,cy=H/2;
+  g.fillStyle='#05080d';g.fillRect(0,0,W,H);
+  const shapeW=1/(2*p.N*A); let n=0;
+  g.globalCompositeOperation='lighter';
+  for(const f of REF){
+    const ct=Math.cos(f.th),tt=Math.tan(f.th);
+    const w=f.q*ct*((p.eta+p.div)/2+tt*p.bw/2)+shapeW;
+    if(Math.abs(f.eps)>2*w)continue; const part=Math.exp(-Math.LN2*(f.eps/w)**2); n++;
+    const c2=Math.cos(2*f.th),sec2=1/(c2*c2);
+    const sMos=Math.sqrt(Math.max(0,(p.eta*f.q/2)**2-f.eps*f.eps)),tMos=f.r*sMos/(f.q*ct);
+    const tDiv=DIST*sec2*Math.sqrt(Math.max(0,(p.div/2)**2-(f.eps/(f.q*ct))**2)), rBw=DIST*sec2*bwRad(f,p,ct,tt), sz=DIST*sec2*LAM/(p.N*A)/2;
+    const ar=MAG*Math.sqrt(BASE*BASE+rBw*rBw+sz*sz),at=MAG*Math.sqrt(BASE*BASE+tMos*tMos+tDiv*tDiv+sz*sz);
+    const X=cx+f.x*px,Y=cy-f.y*px,b=Math.min(1,part*f.I*1.6);
+    const Rr=Math.max(1.2,ar*px),Rt=Math.max(1.2,at*px);
+    g.save();g.translate(X,Y);g.rotate(-f.ph);g.scale(Rr,Rt);
+    const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,`rgba(255,236,200,${b})`);gr.addColorStop(.6,`rgba(255,181,74,${.7*b})`);gr.addColorStop(1,'rgba(255,181,74,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();
+    g.restore();
+  }
+  g.globalCompositeOperation='source-over';
+  g.fillStyle='#000';g.beginPath();g.arc(cx,cy,4*px,0,TAU);g.fill();
+  // resolution ring
+  const ring=d=>{const t2=2*Math.asin(LAM/(2*d)),r=DIST*Math.tan(t2)*px;g.setLineDash([5,4]);g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,r,0,TAU);g.stroke();g.setLineDash([]);label(g,d+' Å',cx+r*0.71+4,cy+r*0.71+14,'#ffffff');};
+  ring(4); ring(2.5);
+  // true-scale zoom around one reflection
+  const ZH=2.5,zs=Math.min(W,H)*0.36,zx=W-zs-8,zy=8,zp=zs/(2*ZH);
+  g.fillStyle='#05080d';g.fillRect(zx,zy,zs,zs);g.strokeStyle='rgba(205,214,226,.7)';g.lineWidth=1;g.strokeRect(zx,zy,zs,zs);
+  g.strokeRect(cx+ZREF.x*px-ZH*px,cy-ZREF.y*px-ZH*px,2*ZH*px,2*ZH*px);
+  g.save();g.beginPath();g.rect(zx,zy,zs,zs);g.clip();g.globalCompositeOperation='lighter';
+  for(const f of REF){const dx=f.x-ZREF.x,dy=f.y-ZREF.y; if(Math.abs(dx)>ZH+1||Math.abs(dy)>ZH+1)continue;
+    const ct=Math.cos(f.th),tt=Math.tan(f.th),w=f.q*ct*((p.eta+p.div)/2+tt*p.bw/2)+shapeW; if(Math.abs(f.eps)>2*w)continue;
+    const part=Math.exp(-Math.LN2*(f.eps/w)**2),c2=Math.cos(2*f.th),sec2=1/(c2*c2);
+    const sMos=Math.sqrt(Math.max(0,(p.eta*f.q/2)**2-f.eps*f.eps)),tMos=f.r*sMos/(f.q*ct),tDiv=DIST*sec2*Math.sqrt(Math.max(0,(p.div/2)**2-(f.eps/(f.q*ct))**2)),rBw=DIST*sec2*bwRad(f,p,ct,tt),sz=DIST*sec2*LAM/(p.N*A)/2;
+    const Rr=Math.max(1.5,Math.sqrt(BASE*BASE+rBw*rBw+sz*sz)*zp),Rt=Math.max(1.5,Math.sqrt(BASE*BASE+tMos*tMos+tDiv*tDiv+sz*sz)*zp),b=Math.min(1,part*f.I*1.6);
+    const X=zx+zs/2+dx*zp,Y=zy+zs/2-dy*zp;
+    g.save();g.translate(X,Y);g.rotate(-f.ph);g.scale(Rr,Rt);const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,`rgba(255,236,200,${b})`);gr.addColorStop(.6,`rgba(255,181,74,${.7*b})`);gr.addColorStop(1,'rgba(255,181,74,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();g.restore();
+    if(st===3&&p.N<=40){const sp=DIST*sec2*LAM/A*zp;g.strokeStyle=`rgba(255,210,150,${0.5*b})`;g.lineWidth=1;for(const m of [1.43,2.46]){g.beginPath();g.arc(X,Y,m/p.N*sp,0,TAU);g.stroke();}}
+  }
+  g.restore();label(g,'zoom, true scale',zx+6,zy+zs-8,'#ffffff');
+  label(g,`${n} reflections recorded`,12,24,'#ffb54a'); label(g,'spot shapes ×4, positions true',12,H-12,'#cdd6e2');
+}
+
+/* ---------- UI ---------- */
+const btns=[...document.querySelectorAll('[data-st]')];
+function setStage(i){st=i;s=0;dir=1;hold=0;btns.forEach((b,j)=>b.classList.toggle('on',j===i));$('bwChips').hidden=!(i===2||i===4);render();}
+document.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>{if(st!==2&&st!==4)setStage(2);playing=false;$('play').textContent='▶ Play';s=parseFloat(b.dataset.bw)/4;render();});
+btns.forEach(b=>b.onclick=()=>setStage(+b.dataset.st));
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pause':'▶ Play';tPrev=null;render();};
+$('s').oninput=e=>{s=e.target.value/1000;if(playing){playing=false;$('play').textContent='▶ Play';}render();};
+function render(){$('s').value=Math.round(s*1000);$('v').textContent=ST[st].fmt(s);
+  $('now').textContent=(playing?ST[st].now[dir>0?0:1]:ST[st].name+' (paused)')+'  ·  stage '+(st+1)+' of 5';
+  $('capL').textContent=ST[st].capL;$('capR').textContent=ST[st].capR;drawReal();drawDet();}
+function tick(t){
+  if(playing){const dt=tPrev==null?0:Math.min(0.1,(t-tPrev)/1000);tPrev=t;
+    if(hold>0){hold-=dt;if(hold<=0&&dir<0&&s<=0){ if($('loop').checked){setStage((st+1)%5);} dir=1; }}
+    else{s+=dir*dt/UP; if(s>=1){s=1;dir=-1;hold=HOLD_TOP;} else if(s<=0){s=0;hold=HOLD_BOT;}}
+    render();}
+  requestAnimationFrame(tick);}
+new ResizeObserver(render).observe($('rs'));
+setStage(0); if(reduce){/* start paused */} requestAnimationFrame(tick);
+})();
+</script></div></body></html>

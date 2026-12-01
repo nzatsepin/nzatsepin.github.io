@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSX in plates: automated collection to DatView</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f7f9; --panel:#ffffff; --ink:#18232e; --muted:#3f4c58; --line:#d5dde5;
+  --drop:#c2dceb; --dropEdge:#3c7fa6; --accent:#1f6f9c; --warn:#b4471b; --warnBg:#fbeee7;
+  --on:#1f6f9c; --off:#c2571f; --ovh:#7a6a9a; --field:#ffffff; --path:#4f5f6e;
+  --plate:#eef2f5; --xtal:#8fb7a5; --xtalEdge:#3e6f5a; --dosed:#b06a8a; --glow:#e0a100;
+  --cam:#e9eef2; --dense:#b5179e; --blank:#c3ccd4; --settle:255,255,255;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#121a21; --panel:#18222b; --ink:#e3eaf0; --muted:#b9c6d1; --line:#2c3a46;
+    --drop:#1d3a4c; --dropEdge:#6fb3d9; --accent:#6fb3d9; --warn:#f0a07a; --warnBg:#3a2219;
+    --on:#7cc0e6; --off:#f08a52; --ovh:#b6a3dc; --field:#1d2933; --path:#b4c2ce;
+    --plate:#1b2630; --xtal:#5f9a80; --xtalEdge:#a8d8c0; --dosed:#d58fb0; --glow:#ffcc33;
+    --cam:#141e26; --dense:#f07ad0; --blank:#46525d; --settle:235,240,245;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121a21; --panel:#18222b; --ink:#e3eaf0; --muted:#b9c6d1; --line:#2c3a46;
+  --drop:#1d3a4c; --dropEdge:#6fb3d9; --accent:#6fb3d9; --warn:#f0a07a; --warnBg:#3a2219;
+  --on:#7cc0e6; --off:#f08a52; --ovh:#b6a3dc; --field:#1d2933; --path:#b4c2ce;
+  --plate:#1b2630; --xtal:#5f9a80; --xtalEdge:#a8d8c0; --dosed:#d58fb0; --glow:#ffcc33;
+  --cam:#141e26; --dense:#f07ad0; --blank:#46525d; --settle:235,240,245;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:23px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:600;margin:0 0 8px;color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 12px;font-size:15px}
+button,select{font:inherit;font-size:15px;padding:4px 10px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;cursor:pointer}
+select{background:var(--field)}
+button:hover,button.on{background:var(--accent);color:var(--panel)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.toolbar .sep{flex:1}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
+.ctrl{position:sticky;top:8px;z-index:20;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;will-change:transform}
+.ctrl.emb{position:relative;top:0}
+.ctrl .r2{display:flex;gap:6px}.ctrl .r2 button{flex:1}
+.ctrl select{width:100%}
+.ctrl .ch{width:100%;text-align:left}
+.ctrl label{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctrl .sp{display:flex;gap:4px;align-items:center;width:100%}.ctrl .sp input{flex:1;min-width:0}
+.ctrl h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.setupnote{background:#fff4e0;color:#12203d;border:2px solid #f0a04b;border-radius:8px;padding:7px 10px;font-size:13.5px;line-height:1.35}
+@media (max-width:900px){.shell{grid-template-columns:1fr}.ctrl{position:sticky;top:0;flex-direction:row;flex-wrap:wrap;align-items:center}.ctrl .ch{width:auto}.ctrl .sp{width:auto}.ctrl h3{display:none}.setupnote{flex-basis:100%}}
+.toolbar label{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
+input[type=range]{accent-color:var(--accent)}
+input[type=number]{width:80px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.view,.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
+.card{margin-bottom:12px}
+canvas{display:block;width:100%}
+#cam{aspect-ratio:4/3;border-radius:4px}
+#caption{min-height:5.2em}
+#detcap{min-height:3.2em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;text-align:center;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:15px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.tbl th{color:var(--muted);font-weight:600;text-align:right;padding:2px 8px;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0}
+.tbl td{text-align:right;padding:3px 8px}
+.tbl tr.tot td{font-weight:600;border-top:1px solid var(--line)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.badge{font-size:14px;font-weight:600;padding:2px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.badge.xon{background:var(--warn);border-color:var(--warn);color:var(--panel)}
+.badge.read{background:var(--on);border-color:var(--on);color:var(--panel)}
+.badge.nread{background:var(--ovh);border-color:var(--ovh);color:var(--panel)}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:14.5px;color:var(--muted)}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:7px;vertical-align:-2px}
+.warnbox{background:var(--warnBg);border-left:3px solid var(--warn);padding:8px 10px;font-size:15px;border-radius:3px;margin-top:8px}
+.bar{display:flex;height:16px;border-radius:3px;overflow:hidden;border:1px solid var(--line);margin:6px 0}
+.bar div{height:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.pending{color:var(--muted);font-size:15px;font-style:italic}
+.cap{font-size:15px;color:var(--muted);margin:6px 0 0}
+.notes{font-size:14.5px;color:var(--muted);padding-left:20px}
+.notes li{margin:3px 0}
+details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:15px}
+.params{display:grid;grid-template-columns:max-content 90px max-content;gap:5px 8px;font-size:15px;margin-top:10px;align-items:center;justify-content:start}
+.params .u{color:var(--muted)}
+.fig{background:#fff;border:1px solid #d0d0d0;border-radius:4px;padding:6px}
+.dvwin{background:#efefef;border:1px solid #bdbdbd;border-radius:4px;overflow:hidden;font-family:"DejaVu Sans",Verdana,Arial,sans-serif;color:#000}
+.dvmenu{font-size:15px;padding:3px 8px;background:#efefef;border-bottom:1px solid #d0d0d0}
+.dvmenu span{margin-right:16px}
+.dvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#e6e6e6}
+.dvgrid canvas{background:#fff;aspect-ratio:1.45/1}
+.dvstatus{display:flex;justify-content:space-between;font-size:15px;padding:3px 8px;background:#efefef;border-top:1px solid #d0d0d0}
+.dvtitle{font-size:14px;color:var(--muted);margin:10px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>SSX in plates: automated collection, indexing and DatView</h1>
+<p class="sub">MX3-style fly-scan grid collection across several drops in a plate, then indexing and inspection in DatView before merging. Illustrative simulation: crystals, peaks and indexing are generated, not measured.</p>
+
+<div class="shell">
+<aside class="ctrl" id="ctrl">
+  <div class="r2"><button id="play">Pause</button><button id="restart">Restart</button></div>
+  <select id="plateSel" title="Plate type">
+    <option value="situ">In situ 96-well plate: two ≈1 mm drops per well</option>
+    <option value="manual">Manual 4 × 6 plate: ≈5 mm drops</option>
+  </select>
+  <div class="setupnote">See <b>Setup and assumptions</b> at the bottom of the page to change parameters and rerun the demonstration.</div>
+  <h3>Chapters</h3>
+  <button class="ch" data-ch="0">1 Plate</button>
+  <button class="ch" data-ch="1">2 Slow motion</button>
+  <button class="ch" data-ch="2">3 Time-lapse</button>
+  <button class="ch" data-ch="3">4 Next drops</button>
+  <button class="ch" data-ch="4">5 Indexing</button>
+  <button class="ch" data-ch="5">6 DatView</button>
+  <h3>Playback speed <span id="spdv">1×</span></h3>
+  <div class="sp"><button id="slow" title="Half speed">−</button><input id="spd" type="range" min="-2" max="2" step="0.1" value="0"><button id="fast" title="Double speed">+</button></div>
+  <label><input id="colmode" type="checkbox"> Colour by peaks found</label>
+</aside>
+<div class="main">
+<div class="layout">
+  <div class="view">
+    <canvas id="cam"></canvas>
+    <p class="cap" id="caption">&nbsp;</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Beamline</h2>
+      <div class="badges"><span class="badge" id="bX">X-rays off</span><span class="badge" id="bD">Detector idle</span></div>
+      <div class="kv" id="status"></div>
+    </div>
+    <div class="card">
+      <h2>Detector</h2>
+      <canvas id="det" style="aspect-ratio:1/1;max-width:210px;margin:0 auto;border-radius:4px"></canvas>
+      <p class="cap" id="detcap" style="text-align:center">&nbsp;</p>
+    </div>
+    <div class="card">
+      <h2>Legend</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2>Data storage</h2>
+  <div class="grid2">
+    <div>
+      <div id="storeKv"></div>
+      <div class="bar" id="storeBar"></div>
+      <div style="font-size:15px;color:var(--muted)">Data per frame <input id="mbpf" type="number" min="0.1" step="0.1" value="10"> MB (MX3 EIGER2 frames are about 5–12 MB; 10 MB average)</div>
+    </div>
+    <div>
+      <div id="projKv"></div>
+      <div class="warnbox"><b>Veto off-drop and blank frames during the beamtime.</b> The synchrotron has no HPC capacity for this: every frame goes home with you to process and reprocess. Before the beamtime, sort out multi-TB storage and transfer, and data governance and policy compliance.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="procCard">
+  <h2>Indexing: indexamajig on all frames</h2>
+  <div id="procBody" class="pending">Runs when collection finishes, or jump with chapter 5.</div>
+</div>
+
+<div class="card" id="dvCard">
+  <h2>DatView: inspect before merging</h2>
+  <div id="dvPend" class="pending">Available after indexing, or jump with chapter 6.</div>
+  <div id="dvBody" style="display:none">
+    <div class="toolbar"><button id="dvReplay">Replay selection</button></div>
+    <div class="dvwin">
+      <div class="dvmenu"><span>File</span><span>Plot</span><span>View</span></div>
+      <div class="dvgrid" id="dvGrid"></div>
+      <div class="dvstatus"><span id="dvSel"></span><span id="dvMem"></span></div>
+    </div>
+    <p class="cap" id="dvCap" style="min-height:4.6em">&nbsp;</p>
+    <div class="dvtitle">Raster view: Number of Peaks per raster point</div>
+    <div class="fig"><div class="grid3" id="dvMaps"></div></div>
+    <p class="cap">The highest peak counts line the bottom of every drop, where crystals have settled.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div class="fig"><canvas id="dvH2" style="aspect-ratio:1.35/1"></canvas></div>
+      <div class="fig"><canvas id="dvPk" style="aspect-ratio:1.35/1"></canvas></div>
+    </div>
+    <p class="cap" id="h2Cap">Left: 2D histogram of Number of Peaks (linear, integer counts in bins of 10) against height above the bottom of each drop, all drops together.</p>
+    <p class="cap" id="pkCap"></p>
+  </div>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Setup and assumptions</summary>
+    <div class="params" id="paramBox"></div>
+    <div style="margin-top:10px"><button id="apply">Apply and restart</button></div>
+    <ul class="notes" id="notes"></ul>
+  </details>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+// ---------- plates ----------
+const PLATES={
+ situ:{key:"situ",name:"In situ 96-well plate",nc:12,nr:8,W:127.76,H:85.48,pitch:9,win:8.2,colLab:i=>String(i+1),rowLab:r=>"ABCDEFGH"[r],
+   centre:(c,r)=>[14.38+9*c,85.48-(11.24+9*r)],chamfCorner:"tl",drops:[[-2.0,0.6],[2.0,0.6]],R:0.5,dwin:2.4,
+   scan:[[0,0,0],[0,0,1],[1,0,0],[1,0,1],[2,0,0],[2,0,1]],lamB:50,mu0:1.6,muB:10,tMove:20,label:(c,r,k)=>"ABCDEFGH"[r]+(c+1)+"-"+(k+1)},
+ manual:{key:"manual",name:"Manual 4 × 6 plate",nc:4,nr:6,W:41,H:59,pitch:9,win:8,colLab:i=>"ABCD"[i],rowLab:r=>String(r+1),
+   centre:(c,r)=>[7+9*c,7+9*r],chamfCorner:"bl",drops:[[0,0]],R:2.5,dwin:0,
+   scan:[[0,0,0],[0,1,0],[1,1,0]],lamB:220,mu0:1.8,muB:10,tMove:30,label:(c,r,k)=>"ABCD"[c]+(r+1)}};
+let PL=PLATES.situ;
+// ---------- parameters ----------
+const PLAB={beamH:["Beam FWHM, horizontal","µm"],beamV:["Beam FWHM, vertical","µm"],step:["Grid step (H = V)","µm"],tf:["Frame time","ms"],
+  os:["Overshoot past column end","µm"],maxPts:["Max points per grid",""],tGrid:["Grid set-up, X-rays off","s"],tMove:["Drop-to-drop move, X-rays off","s"],
+  mu0:["Crystals per 20 µm cell (suspension)",""],muB:["Extra crystals per cell at drop bottom",""],lamB:["Settled layer thickness","µm"],salt:["Hits with a suspected salt crystal","%"]};
+function defaults(){return {beamH:6.2,beamV:4.8,step:20,tf:20,os:120,maxPts:2500,tGrid:5,tMove:PL.tMove,mu0:PL.mu0,muB:PL.muB,lamB:PL.lamB,salt:1.2};}
+let P=defaults();
+const HITMIN=15, DENSE=300, IDXFRAC=0.5;
+
+// ---------- rng ----------
+function hash(a,b,c){let h=(a*374761393+b*668265263+c*2246822519)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return h>>>0;}
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2832*r());}
+function poisson(mu,r){if(mu<=0)return 0;if(mu>30)return Math.max(0,Math.round(mu+Math.sqrt(mu)*gauss(r)));let L=Math.exp(-mu),k=0,p=1;do{k++;p*=r();}while(p>L);return k-1;}
+function skn(R,dl){const u=Math.abs(gauss(R)),w=gauss(R);return dl*u+Math.sqrt(1-dl*dl)*w-dl*0.798;}
+
+// ---------- model ----------
+let M;
+function build(){
+  const step=P.step/1000,v=step/(P.tf/1000),sx=P.beamH/2.3548/1000,sy=P.beamV/2.3548/1000;
+  const drops=[];
+  for(let r=0;r<PL.nr;r++)for(let c=0;c<PL.nc;c++)PL.drops.forEach((o,k)=>{
+    const R=rng(hash(c+50*k,r,PL.nc)),[wx,wy]=PL.centre(c,r);
+    const d={c,r,k,cx:wx+o[0]+(R()-.5)*PL.R*0.2,cy:wy+o[1]+(R()-.5)*PL.R*0.2,R:PL.R*(0.94+R()*.1),a:[],p:[],wx:wx+o[0],wy:wy+o[1]};
+    for(let q=2;q<=5;q++){d.a[q]=(R()*0.035)/(q-1);d.p[q]=R()*6.283;}
+    d.name=PL.label(c,r,k);drops.push(d);});
+  const rD=(d,t)=>{let s=1;for(let q=2;q<=5;q++)s+=d.a[q]*Math.cos(q*t+d.p[q]);return d.R*s;};
+  const inside=(d,x,y)=>{const dx=x-d.cx,dy=y-d.cy;return Math.hypot(dx,dy)<rD(d,Math.atan2(dy,dx));};
+  for(const d of drops){d.poly=[];for(let q=0;q<360;q++){const t=q/360*6.2832,rr=rD(d,t);d.poly.push([d.cx+rr*Math.cos(t),d.cy+rr*Math.sin(t)]);}d.inside=(x,y)=>inside(d,x,y);}
+  const S=PL.scan.map(([c,r,k])=>drops.find(d=>d.c===c&&d.r===r&&d.k===k));
+  const half=1.3*PL.R+P.os/1000+0.06,N=Math.ceil(2*half/step);
+  for(const d of S){
+    d.N=N;d.x0=d.cx-N/2*step;d.y0=d.cy-N/2*step;
+    d.ins=new Uint8Array(N*N);d.jb=new Int32Array(N).fill(-1);d.jt=new Int32Array(N).fill(-1);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(inside(d,d.x0+i*step,d.y0+j*step)){d.ins[i*N+j]=1;if(d.jb[i]<0)d.jb[i]=j;d.jt[i]=j;}}
+    d.jbMin=Math.min(...Array.from(d.jb).filter(x=>x>=0));
+    d.st=new Uint8Array(N*N);d.fid=new Int32Array(N*N).fill(-1);
+    d.img=document.createElement("canvas");d.img.width=N;d.img.height=N;d.ctx=d.img.getContext("2d");d.id=d.ctx.createImageData(N,N);d.dirty=true;
+  }
+  const mu=(d,i,j)=>{if(i<0||j<0||i>=d.N||j>=d.N||!d.ins[i*d.N+j])return 0;const h=0.5*((j-d.jb[i])+(j-d.jbMin))*step*1000;return P.mu0+P.muB*Math.exp(-h/P.lamB);};
+  const cells=(d,i,j)=>{const m=mu(d,i,j);if(!m)return [];const R=rng(hash(S.indexOf(d)+11,i,j)),n=poisson(m,R),out=[];
+    for(let q=0;q<n;q++){const s=Math.min(30,Math.max(2.5,7*Math.exp(0.45*gauss(R))));out.push({x:d.x0+(i-.5+R())*step,y:d.y0+(j-.5+R())*step,s:s/1000,ang:R()*3.1416,el:1.3+R()*.6,P:(18+7*s)*(0.6+0.8*R())});}
+    return out;};
+  // schedule
+  const F={drop:[],i:[],j:[],on:[],t:[]};const seg=[],ovh=[];
+  let t=0;const pc=[PL.W/2,PL.H/2];
+  seg.push({k:"hold",t0:0,t1:6,x:pc[0],y:pc[1],note:"Plate loaded on the plate manipulator"});t=6;let cur=pc;
+  const rov=Math.max(1,Math.round(P.os/P.step)),osm=P.os/1000;
+  S.forEach((d,di)=>{
+    const colsAll=[];for(let i=d.N-1;i>=0;i--)if(d.jb[i]>=0)colsAll.push(i);
+    const grids=[];let g=null;
+    for(const i of colsAll){if(!g){g={cols:[i],jlo:d.jb[i],jhi:d.jt[i]};continue;}
+      const lo=Math.min(g.jlo,d.jb[i]),hi=Math.max(g.jhi,d.jt[i]);
+      if((g.cols.length+1)*(hi-lo+1)<=P.maxPts){g.cols.push(i);g.jlo=lo;g.jhi=hi;}else{grids.push(g);g={cols:[i],jlo:d.jb[i],jhi:d.jt[i]};}}
+    if(g)grids.push(g);
+    grids.forEach((g,gi)=>{
+      const yTop=d.y0+(g.jhi+.5)*step,yBot=d.y0+(g.jlo-.5)*step,start=[d.x0+g.cols[0]*step,yTop+osm];
+      if(gi===0&&di>0){const mid=[d.cx,d.cy],dur=P.tMove;seg.push({k:"move",t0:t,t1:t+dur*0.8,x0:cur[0],y0:cur[1],x1:mid[0],y1:mid[1],drop:di,grid:-1,note:`Moving to drop ${d.name}, X-rays off: bringing it to the centre of the view`});t+=dur*0.8;cur=mid;
+        seg.push({k:"move",t0:t,t1:t+P.tGrid,x0:cur[0],y0:cur[1],x1:start[0],y1:start[1],drop:di,grid:0,note:`Drop ${d.name}: moving to grid 1 start (top right), X-rays off`});t+=P.tGrid;}
+      else{const dur=gi===0?20:P.tGrid;seg.push({k:"move",t0:t,t1:t+dur,x0:cur[0],y0:cur[1],x1:start[0],y1:start[1],drop:di,grid:gi,note:gi===0?`Moving to drop ${d.name}, X-rays off`:`Grid ${gi+1} set-up, X-rays off`});t+=dur;}
+      const pts=[start],colInfo=[];let dist=0;
+      g.cols.forEach((i,ci)=>{const x=d.x0+i*step,down=ci%2===0,yA=down?yTop+osm:yBot-osm,yB=down?yBot-osm:yTop+osm;
+        if(ci>0){pts.push([x,yA]);dist+=step;}
+        const dS=dist+osm,nR=g.jhi-g.jlo+1,dE=dS+nR*step;colInfo.push({i,dS,dE,down,f0:F.t.length,nR,ci});
+        for(let q=0;q<nR;q++){const j=down?g.jhi-q:g.jlo+q;F.drop.push(di);F.i.push(i);F.j.push(j);F.on.push(d.ins[i*d.N+j]);F.t.push(t+(dS+(q+1)*step)/v);}
+        const top=[g.jhi+1,g.jhi+rov],bot=[g.jlo-rov,g.jlo-1];
+        ovh.push({t:t+dist/v,d:di,i,j0:(down?top:bot)[0],j1:(down?top:bot)[1]});ovh.push({t:t+(dE+osm)/v,d:di,i,j0:(down?bot:top)[0],j1:(down?bot:top)[1]});
+        dist=dE+osm;pts.push([x,yB]);});
+      const sg={k:"path",t0:t,t1:t+dist/v,pts,cols:colInfo,drop:di,grid:gi,ng:grids.length,v};sg.cum=[0];for(let q=1;q<pts.length;q++)sg.cum.push(sg.cum[q-1]+Math.hypot(pts[q][0]-pts[q-1][0],pts[q][1]-pts[q-1][1]));
+      seg.push(sg);t+=dist/v;cur=pts[pts.length-1];});
+  });
+  seg.push({k:"hold",t0:t,t1:t+4,x:cur[0],y:cur[1],note:"Collection finished"});const tEnd=t;t+=4;
+  ovh.sort((a,b)=>a.t-b.t);
+  // peaks
+  const nF=F.t.length,fpk=new Uint16Array(nF),fnc=new Uint8Array(nF),fp=new Float32Array(nF),fon=new Uint8Array(F.on),hwV=P.beamV/2000;
+  for(let f=0;f<nF;f++){const d=S[F.drop[f]],i=F.i[f],j=F.j[f],xc=d.x0+i*step,yc=d.y0+j*step;const R=rng(hash(f,3,9));let pk=poisson(2,R),nc=0;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const c of cells(d,i+a,j+b)){const hx=Math.max(0,Math.abs(c.x-xc)-c.s/2),w=Math.exp(-hx*hx/(2*sx*sx));if(w<0.05)continue;
+      const lo=Math.max(c.y-c.s/2-hwV,yc-step/2),hi=Math.min(c.y+c.s/2+hwV,yc+step/2);if(hi<=lo)continue;const cpk=c.P*w*Math.min(1,(hi-lo)/(0.5*step));if(cpk<4)continue;pk+=cpk;nc++;}
+    fpk[f]=Math.min(65000,Math.round(pk));fnc[f]=Math.min(255,nc);}
+  // salt contamination
+  const fsalt=new Uint8Array(nF),fsaltN=new Uint8Array(nF);
+  for(let f=0;f<nF;f++){const R=rng(hash(f,8,8));if(fpk[f]>=HITMIN&&R()<P.salt/100){fsalt[f]=1;fsaltN[f]=4+Math.floor(R()*16);fpk[f]=Math.min(65000,fpk[f]+fsaltN[f]);}}
+  const ptab=[0,.95,.85,.65,.4,.15,.08,.04,.02,.01];
+  for(let f=0;f<nF;f++)fp[f]=fpk[f]>=HITMIN?ptab[Math.min(9,fnc[f])]*(fnc[f]>=10?0.3:1):0;
+  let lo=0,hi=50;for(let it=0;it<40;it++){const k=(lo+hi)/2;let e=0;for(let f=0;f<nF;f++)e+=Math.min(1,k*fp[f]);if(e/nF<IDXFRAC)lo=k;else hi=k;}
+  const kk=(lo+hi)/2,fidx=new Uint8Array(nF),fa=new Float32Array(nF),fb=new Float32Array(nF),fc=new Float32Array(nF),fal=new Float32Array(nF),fbe=new Float32Array(nF),fga=new Float32Array(nF),fres=new Float32Array(nF);
+  for(let f=0;f<nF;f++){const R=rng(hash(f,5,1));if(fpk[f]>=HITMIN)fres[f]=Math.max(2.2,(fnc[f]>4?3.9:4.7)+0.6*skn(R,-0.5));
+    if(R()<Math.min(1,kk*fp[f])){fidx[f]=1;const sp=(fnc[f]>3?2.2:1)*(R()<0.08?2.8:1),fam2=R()<0.13,m=fam2?[78.55,78.70,37.80]:[79.23,79.23,38.22],cm=skn(R,-0.7);
+      fa[f]=m[0]+0.24*sp*(0.6*cm+0.8*skn(R,-0.6));fb[f]=m[1]+0.24*sp*(0.6*cm+0.8*skn(R,-0.6));fc[f]=m[2]+0.15*sp*skn(R,0.75);
+      fal[f]=90+0.006*gauss(R);fbe[f]=90+0.006*gauss(R);fga[f]=90+0.006*gauss(R);}}
+  for(let f=0;f<nF;f++){const d=S[F.drop[f]];d.fid[F.i[f]*d.N+F.j[f]]=f;}
+  M={step,v,sx,sy,drops,S,N,seg,ovh,nF,fpk,fnc,fidx,fa,fb,fc,fal,fbe,fga,fres,fsalt,fsaltN,nSalt:fsalt.reduce((a,b)=>a+b,0),fon,
+     ft:new Float64Array(F.t),fdrop:new Uint8Array(F.drop),fi:new Uint16Array(F.i),fj:new Uint16Array(F.j),tEnd,tTot:t,cells};
+  const p0=seg.find(s=>s.k==="path");M.T1=p0.t0;M.col1End=p0.t0+(p0.cols[0].dE+2*osm+step)/p0.v;
+  {let f=p0.cols[0].f0;const fe=f+p0.cols[0].nR;while(f<fe&&!fon[f])f++;M.tOn=(f<fe?M.ft[f]:M.col1End)-step/v;}
+  M.moves=seg.filter(s=>s.k==="move"&&s.drop>0&&s.grid<=0);M.firstMove=M.moves[0].t0;
+}
+
+// ---------- state ----------
+let T=0,playing=true,userSpd=1,ptrF=0,ptrO=0,revCount={n:0,off:0,blank:0,dense:0},zoom=10,colByPeaks=false,curSpeed=1;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C={};function readColors(){["--bg","--panel","--ink","--muted","--line","--drop","--dropEdge","--accent","--warn","--on","--off","--ovh","--path","--plate","--xtal","--xtalEdge","--dosed","--glow","--cam","--field","--dense","--blank","--settle"].forEach(k=>C[k.slice(2)]=css(k));}
+function hexRgb(h){h=h.replace("#","");return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(a,b,t){return a.map((x,k)=>Math.round(x+(b[k]-x)*t));}
+function clsRgb(f){const pk=M.fpk[f];return !M.fon[f]?hexRgb(C.off):pk<HITMIN?hexRgb(C.blank):pk<DENSE?hexRgb(C.on):hexRgb(C.dense);}
+function resetReveal(){ptrF=0;ptrO=0;revCount={n:0,off:0,blank:0,dense:0};for(const d of M.S){d.st.fill(0);d.id.data.fill(0);d.dirty=true;}}
+function paint(d,i,j){const k=i*d.N+j,s=d.st[k],o=((d.N-1-j)*d.N+i)*4,D=d.id.data;let c;if(s===0){D[o+3]=0;return;}
+  if(s===3)c=hexRgb(C.ovh);else if(s===1)c=hexRgb(C.off);else c=colByPeaks?clsRgb(d.fid[k]):hexRgb(C.on);
+  D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=s===2?235:215;d.dirty=true;}
+function repaintAll(){for(const d of M.S)for(let i=0;i<d.N;i++)for(let j=0;j<d.N;j++)paint(d,i,j);}
+function revealTo(t){
+  while(ptrF<M.nF&&M.ft[ptrF]<=t){const f=ptrF++,d=M.S[M.fdrop[f]];d.st[M.fi[f]*d.N+M.fj[f]]=M.fon[f]?2:1;paint(d,M.fi[f],M.fj[f]);
+    revCount.n++;if(!M.fon[f])revCount.off++;else if(M.fpk[f]<HITMIN)revCount.blank++;if(M.fpk[f]>=DENSE)revCount.dense++;}
+  while(ptrO<M.ovh.length&&M.ovh[ptrO].t<=t){const e=M.ovh[ptrO++],d=M.S[e.d];for(let j=e.j0;j<=e.j1;j++){if(j<0||j>=d.N)continue;const k=e.i*d.N+j;if(d.st[k]===0){d.st[k]=3;paint(d,e.i,j);}}}}
+function segAt(t){const s=M.seg;let lo=0,hi=s.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(s[m].t0<=t)lo=m;else hi=m-1;}return s[lo];}
+function ease(u){return u<.5?2*u*u:1-2*(1-u)*(1-u);}
+function stateAt(t){const s=segAt(t),o={seg:s,xon:false,read:false,f:-1};
+  if(s.k==="hold"){o.x=s.x;o.y=s.y;}
+  else if(s.k==="move"){const u=ease(Math.min(1,Math.max(0,(t-s.t0)/(s.t1-s.t0))));o.x=s.x0+(s.x1-s.x0)*u;o.y=s.y0+(s.y1-s.y0)*u;}
+  else{const dist=Math.min(s.cum[s.cum.length-1],(t-s.t0)*s.v);o.dist=dist;let q=1;while(q<s.cum.length-1&&s.cum[q]<dist)q++;
+    const a=s.pts[q-1],b=s.pts[q],L=s.cum[q]-s.cum[q-1],u=L?(dist-s.cum[q-1])/L:0;o.x=a[0]+(b[0]-a[0])*u;o.y=a[1]+(b[1]-a[1])*u;o.xon=t<s.t1;
+    for(const c of s.cols){if(dist>=c.dS&&dist<c.dE){o.read=true;o.f=c.f0+Math.floor((dist-c.dS)/M.step);o.col=c;break;}if(dist<c.dS){o.col=c;break;}}
+    if(!o.col)o.col=s.cols[s.cols.length-1];}
+  return o;}
+
+// ---------- tour ----------
+const lz=(a,b,u)=>Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*u);
+const Z_PLATE=()=>Math.min(camW/(PL.W+8),camH/(PL.H+8)),Z_WELL=()=>Math.min(camW,camH)/(3.2*PL.R+0.6),Z_CLOSE=()=>Math.min(camW,camH)/0.32,Z_MID=()=>Math.min(camW,camH)/(6*PL.R+8);
+function tour(t){const T1=M.T1,c1=M.col1End,tl=Math.max(6,8*PL.R);
+  if(t<6)return [2,Z_PLATE()];
+  if(t<26)return [4,lz(Z_PLATE(),Z_WELL(),ease((t-6)/20))];
+  if(t<T1)return [1.2,lz(Z_WELL(),Z_CLOSE(),ease(Math.min(1,(t-26)/Math.max(1,T1-26))))];
+  if(t<M.tOn-0.4)return [1,Z_CLOSE()];
+  if(t<M.tOn+1.2)return [0.05,Z_CLOSE()];
+  if(t<c1+0.2)return [0.5,Z_CLOSE()];
+  if(t<c1+12){const u=ease((t-c1-0.2)/11.8);return [0.5*Math.pow(2*tl,u),lz(Z_CLOSE(),Z_WELL(),u)];}
+  for(const m of M.moves){if(t>=m.t0&&t<m.t1){if(m.grid===0)return [2,Z_WELL()];const u=(t-m.t0)/(m.t1-m.t0),zz=u<.3?ease(u/.3):u>.7?ease((1-u)/.3):1;return [5,lz(Z_WELL(),Z_MID(),zz)];}}
+  if(t<M.firstMove)return [tl,Z_WELL()];
+  if(t<M.tEnd)return [tl*1.5,Z_WELL()];
+  return [6,Z_WELL()];}
+
+// ---------- camera ----------
+const cam=document.getElementById("cam"),cx=cam.getContext("2d");let camW=800,camH=600,dpr=1;
+function sizeCanvas(c){const r=c.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.max(10,Math.round(r.width*dpr)),h=Math.max(10,Math.round(r.height*dpr));if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return [w,h];}
+function platePath(ctx,X,Y){const ch=5,W=PL.W,H=PL.H;ctx.beginPath();
+  if(PL.chamfCorner==="bl"){ctx.moveTo(X(ch),Y(0));ctx.lineTo(X(W),Y(0));ctx.lineTo(X(W),Y(H));ctx.lineTo(X(0),Y(H));ctx.lineTo(X(0),Y(ch));}
+  else{ctx.moveTo(X(0),Y(0));ctx.lineTo(X(W),Y(0));ctx.lineTo(X(W),Y(H));ctx.lineTo(X(ch),Y(H));ctx.lineTo(X(0),Y(H-ch));}ctx.closePath();}
+function dropPath(d,X,Y){cx.beginPath();d.poly.forEach((p,k)=>k?cx.lineTo(X(p[0]),Y(p[1])):cx.moveTo(X(p[0]),Y(p[1])));cx.closePath();}
+function settleImg(d){if(d.simg&&d.simgKey===C.settle+P.lamB)return d.simg;const n=120,c=document.createElement("canvas");c.width=n;c.height=n;const g=c.getContext("2d"),id=g.createImageData(n,n),B=2.6*PL.R,st=B/n;
+  const jb=new Float32Array(n).fill(NaN);let gb=1e9;for(let i=0;i<n;i++){const x=d.cx-B/2+(i+.5)*st;for(let j=0;j<n;j++){const y=d.cy-B/2+(j+.5)*st;if(d.inside(x,y)){jb[i]=y;gb=Math.min(gb,y);break;}}}
+  const rgb=C.settle.split(",").map(Number),Rr=rng(hash(d.c,d.r,77+d.k));
+  for(let i=0;i<n;i++){if(isNaN(jb[i]))continue;const x=d.cx-B/2+(i+.5)*st;for(let j=0;j<n;j++){const y=d.cy-B/2+(j+.5)*st;if(y<jb[i]||!d.inside(x,y))continue;const h=0.5*((y-jb[i])+(y-gb))*1000;
+    const a=0.95*Math.exp(-h/P.lamB)*(0.7+0.3*Rr())+0.10*Rr();const q=((n-1-j)*n+i)*4,gr=a>0.35&&Rr()<0.18?0.72:1;id.data[q]=rgb[0]*gr;id.data[q+1]=rgb[1]*gr;id.data[q+2]=rgb[2]*gr;id.data[q+3]=Math.round(255*Math.min(0.92,a));}}
+  g.putImageData(id,0,0);d.simg=c;d.simgKey=C.settle+P.lamB;return c;}
+function drawCam(st){
+  [camW,camH]=sizeCanvas(cam);const W=camW,H=camH,z=zoom,X=x=>W/2+(x-st.x)*z,Y=y=>H/2-(y-st.y)*z;
+  cx.fillStyle=C.cam;cx.fillRect(0,0,W,H);
+  platePath(cx,X,Y);cx.fillStyle=C.plate;cx.fill();cx.strokeStyle=C.path;cx.lineWidth=Math.min(3*dpr,Math.max(1,0.08*z));cx.stroke();
+  cx.lineWidth=Math.min(2*dpr,Math.max(1,0.04*z));cx.strokeStyle=C.line;
+  for(let c=0;c<PL.nc;c++)for(let r=0;r<PL.nr;r++){const [wx,wy]=PL.centre(c,r),h=PL.win/2;cx.strokeRect(X(wx-h),Y(wy+h),PL.win*z,PL.win*z);
+    if(PL.dwin)for(const o of PL.drops){const s=PL.dwin/2;cx.strokeRect(X(wx+o[0]-s),Y(wy+o[1]+s),PL.dwin*z,PL.dwin*z);}}
+  if(z<160){const fsz=Math.max(11*dpr,Math.min(26*dpr,1.6*z));cx.fillStyle=C.muted;cx.font=`${fsz}px system-ui`;cx.textAlign="center";cx.textBaseline="middle";
+    const [x0,y0]=PL.centre(0,0),[x1,y1]=PL.centre(PL.nc-1,PL.nr-1),yl=Math.min(y0,y1)-PL.win/2-1.2,xl=Math.min(x0,x1)-PL.win/2-1.4;
+    for(let c=0;c<PL.nc;c++)cx.fillText(PL.colLab(c),X(PL.centre(c,0)[0]),Y(PL.key==="situ"?Math.max(y0,y1)+PL.win/2+1.2:yl));
+    for(let r=0;r<PL.nr;r++)cx.fillText(PL.rowLab(r),X(xl),Y(PL.centre(0,r)[1]));}
+  for(const d of M.drops){const sc=M.S.includes(d);dropPath(d,X,Y);cx.globalAlpha=sc?1:.5;cx.fillStyle=C.drop;cx.fill();
+    if(z<700){cx.save();cx.clip();cx.drawImage(settleImg(d),X(d.cx-1.3*PL.R),Y(d.cy+1.3*PL.R),2.6*PL.R*z,2.6*PL.R*z);cx.restore();dropPath(d,X,Y);}
+    cx.strokeStyle=C.dropEdge;cx.lineWidth=Math.min(2.5*dpr,Math.max(1,(sc?.02:.01)*z));cx.stroke();cx.globalAlpha=1;}
+  if(z<Z_PLATE()*3){for(const d of M.S){cx.strokeStyle=C.accent;cx.lineWidth=2*dpr;cx.beginPath();cx.arc(X(d.cx),Y(d.cy),Math.max(5*dpr,d.R*z*1.35),0,6.2832);cx.stroke();}}
+  const step=M.step;
+  if(z<600){cx.imageSmoothingEnabled=false;for(const d of M.S){if(d.dirty){d.ctx.putImageData(d.id,0,0);d.dirty=false;}cx.drawImage(d.img,X(d.x0-step/2),Y(d.y0+(d.N-.5)*step),d.N*step*z,d.N*step*z);}}
+  else{const xl=st.x-W/2/z,xr=st.x+W/2/z,yb=st.y-H/2/z,yt=st.y+H/2/z,bw=P.beamH/1000;
+    for(const d of M.S){const i0=Math.max(0,Math.floor((xl-d.x0)/step)-1),i1=Math.min(d.N-1,Math.ceil((xr-d.x0)/step)+1),j0=Math.max(0,Math.floor((yb-d.y0)/step)-1),j1=Math.min(d.N-1,Math.ceil((yt-d.y0)/step)+1);
+      if(i0>i1||j0>j1)continue;
+      if(z>=600)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(const c of M.cells(d,i,j)){const lit=st.xon&&Math.abs(c.x-st.x)<c.s/2+2*M.sx&&Math.abs(c.y-st.y)<c.s/2+2*M.sy;
+        const ic=Math.round((c.x-d.x0)/step);let dosed=false;if(ic>=0&&ic<d.N&&Math.abs(d.x0+ic*step-c.x)<c.s/2+2*M.sx){const jc=Math.round((c.y-d.y0)/step);for(let q=jc-1;q<=jc+1;q++)if(q>=0&&q<d.N&&d.st[ic*d.N+q]){dosed=true;break;}}
+        drawXtal(c,X(c.x),Y(c.y),z,lit,dosed);}
+      cx.globalAlpha=.42;
+      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const s=d.st[i*d.N+j];if(!s)continue;cx.fillStyle=s===3?C.ovh:s===1?C.off:(colByPeaks?`rgb(${clsRgb(d.fid[i*d.N+j])})`:C.on);
+        cx.fillRect(X(d.x0+i*step-bw/2),Y(d.y0+j*step+step/2),bw*z,step*z-Math.max(1,0.0006*z));}
+      cx.globalAlpha=1;}}
+  const s=st.seg;
+  if(s.k==="path"&&st.xon){const back=Math.min(st.dist,(z>=250?0.5:3));cx.lineCap="butt";cx.strokeStyle=st.read?(M.fon[st.f]?C.on:C.off):C.ovh;cx.globalAlpha=.55;cx.lineWidth=Math.max(2*dpr,P.beamH/1000*z);cx.beginPath();
+    const tq=stateAt(s.t0+(st.dist-back)/s.v);cx.moveTo(X(tq.x),Y(tq.y));for(let q=0;q<s.pts.length;q++){if(s.cum[q]<=st.dist-back)continue;if(s.cum[q]>=st.dist)break;cx.lineTo(X(s.pts[q][0]),Y(s.pts[q][1]));}cx.lineTo(W/2,H/2);cx.stroke();cx.globalAlpha=1;}
+  if(st.xon){const rx=Math.max(3*dpr,M.sx*z),ry=Math.max(3*dpr,M.sy*z);cx.save();cx.translate(W/2,H/2);cx.scale(rx,ry);const g=cx.createRadialGradient(0,0,0,0,0,3);
+    g.addColorStop(0,"rgba(255,70,40,0.95)");g.addColorStop(.39,"rgba(255,70,40,0.55)");g.addColorStop(1,"rgba(255,70,40,0)");cx.fillStyle=g;cx.beginPath();cx.arc(0,0,3,0,6.2832);cx.fill();cx.restore();
+    if(z>=250){cx.strokeStyle="rgba(255,70,40,0.95)";cx.setLineDash([4*dpr,3*dpr]);cx.lineWidth=1.2*dpr;cx.beginPath();cx.ellipse(W/2,H/2,P.beamH/2000*z,P.beamV/2000*z,0,0,6.2832);cx.stroke();cx.setLineDash([]);}}
+  cx.strokeStyle=st.xon?"rgba(255,70,40,0.8)":C.muted;cx.lineWidth=1*dpr;const gap=Math.max(10*dpr,(st.xon?P.beamH/1000*z:0)+6*dpr);
+  cx.beginPath();cx.moveTo(W/2-gap-14*dpr,H/2);cx.lineTo(W/2-gap,H/2);cx.moveTo(W/2+gap,H/2);cx.lineTo(W/2+gap+14*dpr,H/2);cx.moveTo(W/2,H/2-gap-14*dpr);cx.lineTo(W/2,H/2-gap);cx.moveTo(W/2,H/2+gap);cx.lineTo(W/2,H/2+gap+14*dpr);cx.stroke();
+  // scale bar with end ticks (length = L mm at the current zoom)
+  const nice=[0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20];let L=nice[0];for(const n of nice)if(n*z<W*0.22)L=n;
+  const bx=16*dpr,by=H-18*dpr,bl=L*z;cx.fillStyle=C.panel;cx.globalAlpha=.8;cx.fillRect(bx-6*dpr,by-26*dpr,bl+12*dpr,34*dpr);cx.globalAlpha=1;
+  cx.strokeStyle=C.ink;cx.lineWidth=2*dpr;cx.beginPath();cx.moveTo(bx,by-5*dpr);cx.lineTo(bx,by+3*dpr);cx.moveTo(bx,by);cx.lineTo(bx+bl,by);cx.moveTo(bx+bl,by-5*dpr);cx.lineTo(bx+bl,by+3*dpr);cx.stroke();
+  cx.fillStyle=C.ink;cx.font=`${14*dpr}px system-ui`;cx.textAlign="center";cx.textBaseline="bottom";cx.fillText(L<1?Math.round(L*1000)+" µm":L+" mm",bx+bl/2,by-6*dpr);
+  cx.textAlign="left";cx.textBaseline="top";cx.globalAlpha=.82;cx.fillStyle=C.panel;cx.fillRect(8*dpr,6*dpr,Math.min(W*0.62,470*dpr),48*dpr);cx.globalAlpha=1;cx.font=`600 ${15*dpr}px system-ui`;cx.fillStyle=C.ink;let line="";
+  if(s.k==="path"){const d=M.S[s.drop];line=`${d.name} · grid ${s.grid+1}/${s.ng} · column ${st.col.ci+1}/${s.cols.length}`+(st.read?` · frame ${st.f-st.col.f0+1}/${st.col.nR}`:` · overhang`);}else line=s.note||"";
+  cx.fillText(line,14*dpr,12*dpr);cx.font=`${14*dpr}px system-ui`;cx.fillStyle=C.muted;cx.fillText("Camera view: beam fixed at the centre, the plate moves",14*dpr,33*dpr);
+  if(z>Z_PLATE()*2.5)drawMini(st,W,H);}
+function drawXtal(c,x,y,z,lit,dosed){const L=c.s*z*c.el/2,Wd=c.s*z/2.2;cx.save();cx.translate(x,y);cx.rotate(c.ang);cx.beginPath();
+  cx.moveTo(-L,0);cx.lineTo(-L+Wd*.8,-Wd);cx.lineTo(L-Wd*.8,-Wd);cx.lineTo(L,0);cx.lineTo(L-Wd*.8,Wd);cx.lineTo(-L+Wd*.8,Wd);cx.closePath();
+  if(lit){cx.shadowColor=C.glow;cx.shadowBlur=14*dpr;}cx.fillStyle=lit?C.glow:dosed?C.dosed:C.xtal;cx.globalAlpha=.85;cx.fill();cx.globalAlpha=1;cx.shadowBlur=0;cx.strokeStyle=C.xtalEdge;cx.lineWidth=Math.max(.6,dpr*.8);cx.stroke();cx.restore();}
+function drawMini(st,W,H){const s=Math.min(W*0.3/PL.W,H*0.3/PL.H),pw=PL.W*s,ph=PL.H*s,x0=W-pw-14*dpr,y0=14*dpr,X=x=>x0+x*s,Y=y=>y0+ph-y*s;
+  cx.globalAlpha=.92;cx.fillStyle=C.panel;cx.fillRect(x0-8*dpr,y0-8*dpr,pw+16*dpr,ph+16*dpr);cx.globalAlpha=1;
+  platePath(cx,X,Y);cx.strokeStyle=C.path;cx.lineWidth=1*dpr;cx.stroke();
+  for(const d of M.drops){const i=M.S.indexOf(d);cx.beginPath();cx.arc(X(d.cx),Y(d.cy),Math.max(1*dpr,d.R*s),0,6.2832);cx.fillStyle=i<0?C.line:C.accent;cx.fill();}
+  const fx=camW/zoom,fy=camH/zoom;cx.strokeStyle=st.xon?"#ff4628":C.ink;cx.lineWidth=1.5*dpr;cx.strokeRect(X(st.x-fx/2),Y(st.y+fy/2),Math.max(4*dpr,fx*s),Math.max(4*dpr,fy*s));}
+
+// ---------- detector ----------
+const det=document.getElementById("det"),dx=det.getContext("2d");
+function drawDet(st){const [W,H]=sizeCanvas(det);dx.fillStyle="#0c1014";dx.fillRect(0,0,W,H);const cap=document.getElementById("detcap");dx.font=`${14*dpr}px system-ui`;dx.textAlign="center";
+  if(!st.xon){dx.fillStyle="#7a8590";dx.fillText("X-rays off",W/2,H/2);cap.textContent="No exposure";return;}
+  if(!st.read){dx.fillStyle="#b6a3dc";dx.fillText("not reading",W/2,H/2-9*dpr);dx.fillText("X-rays on sample",W/2,H/2+11*dpr);cap.textContent="Overhang: dose, no data";return;}
+  const f=st.f,pk=M.fpk[f],R=rng(hash(f,17,3));dx.fillStyle="#1d2730";dx.beginPath();dx.arc(W/2,H/2,W*0.03,0,6.2832);dx.fill();
+  const n=Math.min(pk-(M.fsaltN[f]||0),900);for(let k=0;k<n;k++){const r=Math.sqrt(R())*W*0.48,a=R()*6.2832,b=0.4+0.6*R();dx.fillStyle=`rgba(255,${200+Math.round(55*b)},120,${0.35+0.65*b})`;const s=Math.max(1,dpr*(0.8+1.6*b*(1-r/W)));dx.fillRect(W/2+r*Math.cos(a),H/2+r*Math.sin(a),s,s);}
+  if(M.fsalt[f]){const ring=[0.282,0.1994,0.1628,0.141].map(dd=>W*0.48*(1/dd)/8);for(let k=0;k<M.fsaltN[f];k++){const r=ring[Math.floor(R()*R()*4)],a=R()*6.2832;dx.fillStyle="#ffffff";dx.beginPath();dx.arc(W/2+r*Math.cos(a),H/2+r*Math.sin(a),2.6*dpr,0,6.2832);dx.fill();}}
+  const nc=M.fnc[f];cap.textContent=`${(M.fon[f]?"On drop":"Off drop").padEnd(9)} · ${String(pk).padStart(5)} peaks · ${String(nc).padStart(3)} crystal${nc===1?" ":"s"} · ${(M.fsalt[f]?"+ salt":"").padEnd(6)} · ${(pk>=DENSE?"dense":pk<HITMIN?"blank":"").padEnd(5)}`;}
+
+// ---------- side panels ----------
+const fmtT=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(s).padStart(2,"0");};
+const fmtU=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?`${h} h ${String(m).padStart(2,"0")} min`:m?`${m} min ${String(x).padStart(2,"0")} s`:`${x} s`;};
+const sq=v=>`<i style="display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;background:var(${v})"></i>`;
+const fmtB=mb=>mb>=1e6?(mb/1e6).toFixed(2)+" TB":mb>=1e3?(mb/1e3).toFixed(1)+" GB":mb.toFixed(0)+" MB";
+function updSide(st){const bX=document.getElementById("bX"),bD=document.getElementById("bD");
+  bX.className="badge"+(st.xon?" xon":"");bX.textContent=st.xon?"X-rays ON":"X-rays off";
+  bD.className="badge"+(st.read?" read":st.xon?" nread":"");bD.textContent=st.read?"Detector reading":st.xon?"Detector not reading":"Detector idle";
+  const rows=[["Elapsed beamline time",fmtU(Math.min(T,M.tEnd))],["Total collection time",fmtU(M.tEnd)],["Scan speed",(P.step/P.tf).toFixed(2)+" mm/s"],["Frame time",P.tf+" ms"],["Beam (FWHM)",P.beamH+" × "+P.beamV+" µm"],["Grid step",P.step+" × "+P.step+" µm"],["Overshoot",P.os+" µm"],["Playback",curSpeed.toPrecision(2)+"× real time"]];
+  document.getElementById("status").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");
+  const mb=+document.getElementById("mbpf").value||0,n=revCount.n,rest=n-revCount.off-revCount.blank-revCount.dense,pc=x=>n?(100*x/n):0,fr=x=>Math.round(x).toLocaleString();
+  const row=(lab,f,cls)=>`<tr${cls?` class="${cls}"`:""}><td>${lab}</td><td>${fr(f)}</td><td>${n?(100*f/n).toFixed(0):0}%</td><td>${fmtB(f*mb)}</td></tr>`;
+  document.getElementById("storeKv").innerHTML=`<table class="tbl"><tr><th>Collected so far</th><th>Frames</th><th>Share</th><th>Data</th></tr>`+
+    row(sq("--off")+"Off drop (no hits)",revCount.off)+row(sq("--blank")+`On drop, blank (&lt;${HITMIN} peaks)`,revCount.blank)+row(sq("--on")+`Hits (${HITMIN}–${DENSE-1} peaks)`,rest)+row(sq("--dense")+`Dense multi-crystal (≥${DENSE} peaks)`,revCount.dense)+row("Total",n,"tot")+`</table>`;
+  document.getElementById("storeBar").innerHTML=`<div style="width:${pc(revCount.off)}%;background:var(--off)"></div><div style="width:${pc(revCount.blank)}%;background:var(--blank)"></div><div style="width:${pc(rest)}%;background:var(--on)"></div><div style="width:${pc(revCount.dense)}%;background:var(--dense)"></div>`;
+  const nd=M.S.length,per=M.nF/nd,offPer=M.st.off/nd,tPer=M.tEnd/nd,all=PL.nc*PL.nr*PL.drops.length;
+  const prow=(lab,f,t)=>`<tr><td>${lab}</td><td>${fr(f)}</td><td>${fmtB(f*mb)}</td><td>${t}</td></tr>`;
+  document.getElementById("projKv").innerHTML=`<table class="tbl"><tr><th>Projection</th><th>Frames</th><th>Data</th><th>Time</th></tr>`+
+    prow(`Per drop (average of ${nd})`,per,fmtU(tPer))+prow(`Off drop (no hits), per drop`,offPer,`${(100*offPer/per).toFixed(0)}% of frames`)+prow(`Whole plate, ${all} drops`,all*per,fmtU(all*tPer))+prow(`Off drop (no hits), whole plate`,all*offPer,"")+`</table>`;}
+
+// ---------- indexing summary ----------
+let procShown=false,dvAnimStart=-1,dvRun=false;
+function stats(){const s={n:M.nF,off:0,blank:0,hit:0,idx:0,dense:0,denseIdx:0};for(let f=0;f<M.nF;f++){if(!M.fon[f])s.off++;if(M.fpk[f]<HITMIN)s.blank++;else s.hit++;if(M.fidx[f])s.idx++;if(M.fpk[f]>=DENSE){s.dense++;if(M.fidx[f])s.denseIdx++;}}s.blankOn=s.blank-s.off;return s;}
+function showProc(){if(procShown)return;procShown=true;const s=M.st,pc=x=>(100*x/s.n).toFixed(1)+"%",hitNo=s.hit-s.idx,sq=v=>`<i style="display:inline-block;width:11px;height:11px;margin-right:6px;background:var(${v})"></i>`;
+  const b=document.getElementById("procBody");b.className="";
+  b.innerHTML=`<div class="bar" style="height:22px"><div style="width:${100*s.off/s.n}%;background:var(--off)"></div><div style="width:${100*s.blankOn/s.n}%;background:var(--blank)"></div><div style="width:${100*hitNo/s.n}%;background:var(--ovh)"></div><div style="width:${100*s.idx/s.n}%;background:var(--on)"></div></div>
+  <div class="kv" style="max-width:640px"><span>${sq("--off")}Off drop: no hits</span><span>${s.off.toLocaleString()} (${pc(s.off)})</span><span>${sq("--blank")}On drop, blank</span><span>${s.blankOn.toLocaleString()} (${pc(s.blankOn)})</span>
+  <span>${sq("--ovh")}Hits, not indexed</span><span>${hitNo.toLocaleString()} (${pc(hitNo)})</span><span>${sq("--on")}<b>Indexed</b></span><span><b>${s.idx.toLocaleString()} (${pc(s.idx)} of all frames)</b></span>
+  <span>Dense multi-crystal frames (≥${DENSE} peaks)</span><span>${s.dense.toLocaleString()}, ${(100*s.denseIdx/Math.max(1,s.dense)).toFixed(0)}% indexed</span><span>Hits with a suspected salt crystal</span><span>${M.nSalt.toLocaleString()}</span></div>`;
+  document.getElementById("dvPend").style.display="none";document.getElementById("dvBody").style.display="";buildDV();dvAnimStart=performance.now();}
+
+// ---------- DatView-style plots ----------
+const MPL={font:"DejaVu Sans, Verdana, Arial, sans-serif",grey:"#808080",sel:"#000000",nan:"#f2f2f2"};
+const VIR=[[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[110,206,88],[181,222,43],[253,231,37]];
+function vir(t){t=Math.min(1,Math.max(0,t))*(VIR.length-1);const k=Math.min(VIR.length-2,Math.floor(t));return mix(VIR[k],VIR[k+1],t-k);}
+const fs=n=>`${n*dpr}px ${MPL.font}`;
+function axBox(ctx,l,t,w,h){ctx.strokeStyle="#000";ctx.lineWidth=1*dpr;ctx.strokeRect(l,t,w,h);}
+function xticks(ctx,l,t,w,h,lo,hi,ticks,fmt){ctx.fillStyle="#000";ctx.strokeStyle="#000";ctx.lineWidth=1*dpr;ctx.font=fs(13);ctx.textAlign="center";ctx.textBaseline="top";
+  for(const v of ticks){const x=l+w*(v-lo)/(hi-lo);ctx.beginPath();ctx.moveTo(x,t+h);ctx.lineTo(x,t+h+4*dpr);ctx.stroke();ctx.fillText(fmt?fmt(v):String(v),x,t+h+6*dpr);}}
+function yticks(ctx,l,ticks,map,fmt){ctx.fillStyle="#000";ctx.strokeStyle="#000";ctx.lineWidth=1*dpr;ctx.font=fs(13);ctx.textAlign="right";ctx.textBaseline="middle";
+  for(const v of ticks){const y=map(v);ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(l-4*dpr,y);ctx.stroke();ctx.fillText(fmt?fmt(v):String(v),l-6*dpr,y);}}
+function cbar(ctx,x,t,h,lo,hi,ticks,fmt){for(let k=0;k<100;k++){const c=vir(k/99);ctx.fillStyle=`rgb(${c})`;ctx.fillRect(x,t+h-(k+1)*h/100,14*dpr,h/100+1);}axBox(ctx,x,t,14*dpr,h);
+  ctx.fillStyle="#000";ctx.font=fs(13);ctx.textAlign="left";ctx.textBaseline="middle";for(const v of ticks){const y=t+h-h*(v-lo)/(hi-lo);ctx.beginPath();ctx.moveTo(x+14*dpr,y);ctx.lineTo(x+18*dpr,y);ctx.stroke();ctx.fillText(fmt?fmt(v):v,x+21*dpr,y);}}
+function niceTicks(lo,hi,n){const r=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p,s=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)out.push(+v.toFixed(6));return out;}
+function ylab(ctx,txt,x,y){ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=fs(13);ctx.fillStyle="#000";ctx.fillText(txt,0,0);ctx.restore();}
+function dvPanels(){const I=[],all=[],H=[];for(let f=0;f<M.nF;f++){all.push(f);if(M.fidx[f])I.push(f);}
+  return [{t:"A Axis (A)",fr:I,v:f=>M.fa[f],lo:77.6,hi:80.8,nb:64},{t:"B Axis (A)",fr:I,v:f=>M.fb[f],lo:77.6,hi:80.8,nb:64},{t:"C Axis (A)",fr:I,v:f=>M.fc[f],lo:37.1,hi:39.3,nb:64},
+    {t:"Alpha (deg)",fr:I,v:f=>M.fal[f],lo:89.5,hi:90.5,nb:40,tk:[89.6,89.8,90.0,90.2,90.4]},{t:"Beta (deg)",fr:I,v:f=>M.fbe[f],lo:89.5,hi:90.5,nb:40,tk:[89.6,89.8,90.0,90.2,90.4]},{t:"Gamma (deg)",fr:I,v:f=>M.fga[f],lo:89.5,hi:90.5,nb:40,tk:[89.6,89.8,90.0,90.2,90.4]},
+    {t:"Diffraction Resolution Limit (nm^-1)",fr:I,v:f=>M.fres[f],lo:2,hi:7,nb:50},{t:"Number of Peaks",fr:all,v:f=>Math.min(M.fpk[f],1499),lo:0,hi:1500,nb:75,tk:[0,500,1000,1500]},
+    {t:"Drop",fr:all,v:f=>M.fdrop[f],lo:-0.5,hi:M.S.length-0.5,nb:M.S.length,cat:M.S.map(d=>d.name)}];}
+function dvHist(cv,p,selF){const ctx=cv.getContext("2d"),[W,H]=sizeCanvas(cv);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  if(!p.bins){p.bins=new Uint32Array(p.nb);p.sb=new Uint32Array(p.nb);for(const f of p.fr){const v=p.v(f);if(v<p.lo||v>=p.hi)continue;const k=Math.min(p.nb-1,Math.floor((v-p.lo)/(p.hi-p.lo)*p.nb));p.bins[k]++;if(M.selMask[f])p.sb[k]++;}p.mx=Math.max(1,...p.bins);}
+  const l=18*dpr,r=14*dpr,t=30*dpr,b=30*dpr,w=W-l-r,h=H-t-b;ctx.fillStyle="#000";ctx.font=fs(15);ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(p.t,W/2,7*dpr);
+  const bw=w/p.nb,gp=p.cat?bw*0.08:0;
+  for(let k=0;k<p.nb;k++){const hh=h*0.94*p.bins[k]/p.mx;ctx.fillStyle=MPL.grey;ctx.fillRect(l+k*bw+gp,t+h-hh,bw-2*gp+(p.cat?0:.6),hh);
+    if(selF>0){const hs=h*0.94*p.sb[k]*selF/p.mx;ctx.fillStyle=MPL.sel;ctx.fillRect(l+k*bw+gp,t+h-hs,bw-2*gp+(p.cat?0:.6),hs);}}
+  axBox(ctx,l,t,w,h);
+  if(p.cat){ctx.fillStyle="#000";ctx.font=fs(p.cat.length>4?11:13);ctx.textAlign="center";ctx.textBaseline="top";p.cat.forEach((c,k)=>ctx.fillText(c,l+(k+.5)*bw,t+h+6*dpr));}
+  else xticks(ctx,l,t,w,h,p.lo,p.hi,p.tk||niceTicks(p.lo,p.hi,4),v=>p.hi-p.lo<6?v.toFixed(1):String(v));p.geo={l,t,w,h};}
+function dvDrawAll(selF){document.querySelectorAll(".dvh").forEach((cv,k)=>dvHist(cv,M.dvp[k],selF));}
+function buildDV(){M.selMask=new Uint8Array(M.nF);for(let f=0;f<M.nF;f++)if(M.fpk[f]>=HITMIN&&M.fpk[f]<DENSE)M.selMask[f]=1;
+  M.dvp=dvPanels();const g=document.getElementById("dvGrid");g.innerHTML="";for(let k=0;k<9;k++){const c=document.createElement("canvas");c.className="dvh";g.appendChild(c);}
+  dvDrawAll(0);document.getElementById("dvSel").textContent=`0 of ${M.nF.toLocaleString()} Selected`;document.getElementById("dvMem").textContent=`Memory: ${Math.round(60+M.nF*0.0017)} MB`;
+  buildRasters();drawH2();drawPeakogram();}
+function buildRasters(){const box=document.getElementById("dvMaps");box.innerHTML="";
+  M.S.forEach(d=>{const cv=document.createElement("canvas");cv.style.aspectRatio="1.2/1";box.appendChild(cv);const ctx=cv.getContext("2d"),[W,H]=sizeCanvas(cv);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+    let i0=1e9,i1=-1,j0=1e9,j1=-1;for(let i=0;i<d.N;i++)for(let j=0;j<d.N;j++)if(d.fid[i*d.N+j]>=0){i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j);}
+    const nc=i1-i0+1,nr=j1-j0+1,o=document.createElement("canvas");o.width=nc;o.height=nr;const oc=o.getContext("2d"),id=oc.createImageData(nc,nr);
+    // grid column 0 = first column scanned (right edge); grid row 0 = top row
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const f=d.fid[i*d.N+j],q=((j1-j)*nc+(i-i0))*4,c=f<0?hexRgb(MPL.nan):vir(M.fpk[f]/1000);id.data[q]=c[0];id.data[q+1]=c[1];id.data[q+2]=c[2];id.data[q+3]=255;}
+    oc.putImageData(id,0,0);const l=52*dpr,t=32*dpr,r=70*dpr,b=46*dpr,w=W-l-r,h=H-t-b,s=Math.min(w/nc,h/nr),pw=nc*s,ph=nr*s;
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(o,l,t,pw,ph);axBox(ctx,l,t,pw,ph);ctx.fillStyle="#000";ctx.font=fs(15);ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(d.name,l+pw/2,8*dpr);
+    xticks(ctx,l,t,pw,ph,0,nc,niceTicks(0,nc-1,4).filter(v=>v<nc));yticks(ctx,l,niceTicks(0,nr-1,4),v=>t+v*s+s/2);
+    ctx.font=fs(13);ctx.textBaseline="top";ctx.fillText("grid column",l+pw/2,t+ph+24*dpr);ylab(ctx,"grid row",14*dpr,t+ph/2);
+    cbar(ctx,l+pw+12*dpr,t,ph,0,1000,[0,250,500,750,1000],v=>v===1000?"≥1000":v);});}
+function drawH2(){const cv=document.getElementById("dvH2"),ctx=cv.getContext("2d"),[W,H]=sizeCanvas(cv);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  const hmax=Math.ceil(2.1*PL.R*1000/100)*100,dx=Math.max(20,P.step),dy=10,pmax=1500,nx=Math.ceil(hmax/dx),ny=pmax/dy,g=new Uint32Array(nx*ny);
+  for(let f=0;f<M.nF;f++){if(!M.fon[f])continue;const d=M.S[M.fdrop[f]],h=(M.fj[f]-d.jbMin)*M.step*1000;const ix=Math.min(nx-1,Math.max(0,Math.floor(h/dx))),iy=Math.min(ny-1,Math.floor(M.fpk[f]/dy));g[ix*ny+iy]++;}
+  const mx=Math.max(...g),o=document.createElement("canvas");o.width=nx;o.height=ny;const oc=o.getContext("2d"),id=oc.createImageData(nx,ny);
+  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){const v=g[ix*ny+iy],q=((ny-1-iy)*nx+ix)*4,c=v?vir(Math.log10(v)/Math.log10(mx)):[255,255,255];id.data[q]=c[0];id.data[q+1]=c[1];id.data[q+2]=c[2];id.data[q+3]=255;}
+  oc.putImageData(id,0,0);const l=62*dpr,t=34*dpr,r=86*dpr,b=50*dpr,w=W-l-r,h=H-t-b;ctx.imageSmoothingEnabled=false;ctx.drawImage(o,l,t,w,h);axBox(ctx,l,t,w,h);
+  ctx.fillStyle="#000";ctx.font=fs(15);ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText("Number of Peaks vs height in drop",l+w/2,8*dpr);
+  xticks(ctx,l,t,w,h,0,hmax,niceTicks(0,hmax,5));yticks(ctx,l,[0,250,500,750,1000,1250,1500],v=>t+h-h*v/pmax,v=>v===1500?"≥1500":v);
+  ctx.font=fs(13);ctx.textBaseline="top";ctx.fillText("height above bottom of drop (µm)",l+w/2,t+h+26*dpr);ylab(ctx,"Number of Peaks",14*dpr,t+h/2);
+  const lmx=Math.log10(mx);cbar(ctx,l+w+12*dpr,t,h,0,lmx,[0,1,2,3,4].filter(e=>e<=lmx),e=>String(Math.pow(10,e)));ylab(ctx,"frames per bin",W-10*dpr,t+h/2);}
+function drawPeakogram(){const cv=document.getElementById("dvPk"),ctx=cv.getContext("2d"),[W,H]=sizeCanvas(cv);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  const SAT=253826,nx=160,ny=110,smax=8,Imax=2.8e5,g=new Uint32Array(nx*ny),add=(s,I)=>{const ix=Math.floor(s/smax*nx),iy=Math.floor(I/Imax*ny);if(ix>=0&&ix<nx&&iy>=0&&iy<ny)g[ix*ny+iy]++;};
+  const R=rng(4242),salt=[1/0.2820,1/0.1994,1/0.1628,1/0.1410],stp=Math.max(1,Math.floor(M.nF/25000));
+  for(let f=0;f<M.nF;f+=stp){const pk=M.fpk[f];if(pk<HITMIN)continue;const sm=M.fres[f],I0=900*Math.exp(0.7*gauss(R)),np=pk-M.fsaltN[f];
+    for(let k=0;k<np;k++){const s=sm*Math.cbrt(R());{const I=I0*Math.exp(-3.0*s*s/20)*Math.exp(0.9*gauss(R));if(I>=30)add(s,Math.min(SAT,I));}}
+    for(let k=0;k<M.fsaltN[f];k++){const s=salt[Math.floor(R()*R()*4)]*(1+0.004*gauss(R));add(s,Math.min(SAT,6e4*Math.exp(1.0*gauss(R))));}}
+  const mx=Math.max(...g),o=document.createElement("canvas");o.width=nx;o.height=ny;const oc=o.getContext("2d"),id=oc.createImageData(nx,ny);
+  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){const v=g[ix*ny+iy],q=((ny-1-iy)*nx+ix)*4,c=v?vir(Math.log10(v)/Math.log10(mx)):[255,255,255];id.data[q]=c[0];id.data[q+1]=c[1];id.data[q+2]=c[2];id.data[q+3]=255;}
+  oc.putImageData(id,0,0);const l=84*dpr,t=34*dpr,r=86*dpr,b=50*dpr,w=W-l-r,h=H-t-b;ctx.imageSmoothingEnabled=false;ctx.drawImage(o,l,t,w,h);axBox(ctx,l,t,w,h);
+  const py=I=>t+h-h*I/Imax;ctx.strokeStyle="#d62728";ctx.setLineDash([6*dpr,4*dpr]);ctx.lineWidth=1.5*dpr;ctx.beginPath();ctx.moveTo(l,py(SAT));ctx.lineTo(l+w,py(SAT));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#d62728";ctx.font=fs(13);ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText("saturation, 253,826",l+w-6*dpr,py(SAT)-3*dpr);
+  ctx.fillStyle="#000";ctx.font=fs(15);ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText("Peakogram",l+w/2,8*dpr);
+  xticks(ctx,l,t,w,h,0,smax,[0,2,4,6,8]);yticks(ctx,l,[0,5e4,1e5,1.5e5,2e5,2.5e5],py,v=>v.toLocaleString());
+  ctx.font=fs(13);ctx.textBaseline="top";ctx.fillText("1/d (nm^-1)",l+w/2,t+h+26*dpr);ylab(ctx,"peak maximum (counts)",13*dpr,t+h/2);
+  ctx.fillStyle="#d62728";ctx.font=fs(12);ctx.textBaseline="bottom";for(const s of salt)ctx.fillText("▼",l+w*s/smax,t-1*dpr);
+  const lmx=Math.log10(mx);cbar(ctx,l+w+12*dpr,t,h,0,lmx,[0,1,2,3,4,5].filter(e=>e<=lmx),e=>String(Math.pow(10,e)));ylab(ctx,"peaks per bin",W-10*dpr,t+h/2);
+  document.getElementById("pkCap").innerHTML=`Right: peakogram (peak maximum vs resolution) for all hits. Two families of peaks: protein (many, weaker, fading with resolution) and contamination: ${M.nSalt.toLocaleString()} frames (${(100*M.nSalt/M.nF).toFixed(1)}%) have a suspected salt crystal (NaCl, a = 5.64 Å), giving a few very strong peaks on fixed rings at d = 2.82, 1.99, 1.63 and 1.41 Å (red ▼), up to detector saturation. These frames pass hit finding and add to the peak count. Peak maximum is on a linear scale, so most protein peaks sit in the lowest bins.`;}
+function drawScatAnim(now){if(!M.dvp||dvAnimStart<0)return;const u=(now-dvAnimStart)/1000,p=M.dvp[7],cv=document.querySelectorAll(".dvh")[7];if(!cv)return;
+  const selF=u<4.3?0:Math.min(1,(u-4.3)/0.8);dvDrawAll(selF);
+  const ctx=cv.getContext("2d"),G=p.geo,X=v=>G.l+G.w*(v-p.lo)/(p.hi-p.lo),x0=X(HITMIN),x1=X(DENSE),yc=G.t+G.h*0.55;let cxp,cyp,down=false;const p0=[G.l+G.w*0.8,G.t+G.h*0.2];
+  if(u<1.5){const e=ease(u/1.5);cxp=p0[0]+(x0-p0[0])*e;cyp=p0[1]+(yc-p0[1])*e;}else if(u<1.8){cxp=x0;cyp=yc;down=true;}else if(u<4.3){const e=ease((u-1.8)/2.5);cxp=x0+(x1-x0)*e;cyp=yc;down=true;}else{cxp=x1;cyp=yc;}
+  if(u>=1.8&&u<5.2){ctx.fillStyle="rgba(31,119,180,0.25)";ctx.fillRect(x0,G.t,cxp-x0,G.h);ctx.strokeStyle="#1f77b4";ctx.lineWidth=1*dpr;ctx.strokeRect(x0,G.t,cxp-x0,G.h);}
+  if(u<5.2){ctx.save();ctx.translate(cxp,cyp);ctx.scale(dpr,dpr);ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,17);ctx.lineTo(4.5,13);ctx.lineTo(8,20);ctx.lineTo(10.5,19);ctx.lineTo(7,12);ctx.lineTo(12.5,12);ctx.closePath();ctx.fill();ctx.stroke();
+    if(down){ctx.strokeStyle="#1f77b4";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,7,0,6.2832);ctx.stroke();}ctx.restore();}
+  document.getElementById("dvSel").textContent=`${Math.round(M.sel.n*selF).toLocaleString()} of ${M.nF.toLocaleString()} Selected`;
+  const cap=document.getElementById("dvCap"),s=M.sel;
+  cap.innerHTML=u>4.3?`<b>Selected ${s.n.toLocaleString()} frames with ${HITMIN}–${DENSE-1} peaks</b> by dragging on Number of Peaks (${(100*s.n/M.nF).toFixed(0)}% of collected; ${(100*s.idx/s.n).toFixed(0)}% of them indexed). Black: the selection, in every panel. Left out: off-drop and blank frames, and ${M.st.dense.toLocaleString()} dense multi-crystal frames (≥${DENSE} peaks, mostly from the settled layer), ${(100*M.st.denseIdx/Math.max(1,M.st.dense)).toFixed(0)}% indexed. a, b and c are histogrammed separately: a = b is expected, not imposed. The selection goes on to merging; the rest is checked, not merged blindly.`
+    :"All frames in grey. Selecting a range in one histogram highlights the same frames, in black, in every other panel.";
+  dvRun=u<6;}
+
+// ---------- main loop ----------
+let last=performance.now();
+function frame(now){const dt=Math.min(0.1,(now-last)/1000);last=now;const [ts,tz]=tour(T);curSpeed=ts*userSpd;
+  if(playing&&T<M.tTot)T=Math.min(M.tTot,T+dt*curSpeed);revealTo(T);zoom=zoom*Math.pow(tz/zoom,Math.min(1,dt*3));
+  const st=stateAt(T);drawCam(st);drawDet(st);if(now-(frame.ls||0)>100){updSide(st);frame.ls=now;}
+  document.getElementById("caption").textContent=captionFor(T,st);
+  if(T>=M.tEnd&&!procShown)showProc();if(dvRun||(dvAnimStart>0&&now-dvAnimStart<6500))drawScatAnim(now);requestAnimationFrame(frame);}
+function captionFor(t,st){
+  if(t<6)return PL.key==="situ"?`In situ 96-well plate: two drops of about 1 mm per well. Scanning ${M.S.map(d=>d.name).join(", ")}.`:`Manual plate: 4 × 6 windows of 8 mm, drops of about 5 mm loaded by hand. Scanning ${M.S.map(d=>d.name).join(", ")}.`;
+  if(t<M.T1-0.2&&st.seg.k!=="path")return st.seg.note;
+  if(t<M.col1End+0.2)return "Very slow motion. Fly scan: the stage moves continuously, so each 20 ms frame records a 20 µm stripe swept by the beam. Gold crystals are in the beam now; pink ones have already been dosed. Past the column end the stage overshoots and steps over with X-rays on and the detector not reading.";
+  if(st.seg.k==="move")return st.seg.note;
+  if(t<M.tEnd)return "Time-lapse. Orange frames are off the drop: no hits, but stored like every other frame. Purple overhang is dose with no data. Settled crystals show as dense white along the bottom of each drop. X-rays are off between grids and between drops.";
+  return "Collection finished. Indexing and DatView below.";}
+
+// ---------- controls ----------
+function jump(t){T=t;resetReveal();revealTo(T);zoom=tour(T)[1];playing=true;document.getElementById("play").textContent="Pause";}
+document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";};
+document.getElementById("restart").onclick=()=>jump(0);
+document.querySelectorAll(".ch").forEach(b=>b.onclick=()=>{const c=+b.dataset.ch;
+  if(c===0)jump(0);else if(c===1)jump(M.tOn-0.6);else if(c===2)jump(M.col1End+12);else if(c===3)jump(M.firstMove);
+  else{jump(M.tEnd+0.01);showProc();if(c===5)dvAnimStart=performance.now();document.getElementById(c===4?"procCard":"dvCard").scrollIntoView({behavior:"smooth",block:"start"});}});
+const spd=document.getElementById("spd");spd.oninput=()=>{userSpd=Math.pow(4,+spd.value);document.getElementById("spdv").textContent=(userSpd<1?userSpd.toFixed(2):userSpd.toFixed(1))+"×";};
+const stepSpd=d=>{spd.value=Math.max(-2,Math.min(2,+spd.value+d));spd.oninput();};
+document.getElementById("slow").onclick=()=>stepSpd(-0.5);document.getElementById("fast").onclick=()=>stepSpd(0.5);
+document.getElementById("colmode").onchange=e=>{colByPeaks=e.target.checked;repaintAll();setLegend();};
+document.getElementById("dvReplay").onclick=()=>{dvAnimStart=performance.now();};
+document.getElementById("mbpf").oninput=()=>updSide(stateAt(T));
+document.getElementById("plateSel").onchange=e=>{PL=PLATES[e.target.value];P=defaults();fillParams();init();jump(0);};
+function fillParams(){document.getElementById("paramBox").innerHTML=Object.keys(PLAB).map(k=>`<span>${PLAB[k][0]}</span><input type="number" step="any" id="p_${k}" value="${P[k]}"><span class="u">${PLAB[k][1]}</span>`).join("");}
+document.getElementById("apply").onclick=()=>{for(const k in PLAB){const v=+document.getElementById("p_"+k).value;if(v>=0)P[k]=v;}init();jump(0);};
+function setLegend(){const L=[["--on","Frame on the drop"],["--off","Frame off the drop: no hits, wasted storage"],["--ovh","Overhang: X-rays on, detector not reading"]];
+  if(colByPeaks)L.splice(0,1,["--blank","On drop, blank (<15 peaks)"],["--on","Hit, 15–299 peaks"],["--dense","Dense multi-crystal, ≥300 peaks"]);
+  document.getElementById("legend").innerHTML=L.map(([c,t])=>`<span><i style="background:var(${c})"></i>${t}</span>`).join("")+
+   `<span><i style="background:rgb(var(--settle));border:1px solid var(--line)"></i>Settled crystals: dense, white</span><span><i style="background:var(--xtal)"></i>Crystal <i style="background:var(--dosed);margin-left:10px"></i>already dosed</span><span><i style="background:var(--glow)"></i>In the beam now</span>`;}
+function setNotes(){const sit=PL.key==="situ";document.getElementById("notes").innerHTML=[
+  sit?"In situ plate: SBS footprint 127.76 × 85.48 mm, 9 mm well pitch, A1 centre 14.38 mm from the left and 11.24 mm from the top edge (ANSI/SLAS standard), rows A–H, columns 1–12. Two drops per well, side by side, about 1 mm across. Drop-window positions within the well are drawn approximately, not to the manufacturer's drawing.":
+     "Manual plate: 4 columns (A–D) × 6 rows (1–6 from the bottom), 8 mm square windows on a 9 mm pitch (pitch assumed), A1 corner cut. Drops about 5 mm across, loaded by hand.",
+  "Grids: vertical columns, serpentine, each grid starting at its top right, at most the set number of points per grid; each grid spans the full drop height of its columns. X-rays off between grids and between drops; each drop is brought to the centre of the camera view, where the beam is.",
+  "Fly scan: speed = step ÷ frame time (1 mm/s at 20 µm, 20 ms); detector frames abut with no dead time. Overhang: past each column end the stage runs on by the overshoot, steps over and comes back, X-rays on, detector not reading.",
+  "Crystals: generated per 20 µm cell, a sparse suspension plus a dense settled layer along the lower edge of each drop. Peaks per crystal scale with crystal size and overlap with the beam. Hit = at least 15 peaks.",
+  "Indexing probability falls with the number of crystals in a frame, scaled so that 50% of all collected frames index. Lysozyme P4₃2₁2: main population a = b = 79.23 Å, c = 38.22 Å (room-temperature serial, PDB 9TOQ) plus a second family with a smaller cell (13%); a, b, c drawn independently from skewed, heavy-tailed distributions. Suspected salt contamination: NaCl, a = 5.64 Å. Saturation: 253,826 counts (MX3 EIGER2).",
+  "Grid set-up and drop-to-drop times, and data per frame, are placeholders."].map(x=>`<li>${x}</li>`).join("");}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{readColors();repaintAll();if(procShown)buildDV();});
+let rzT=0;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(procShown)buildDV();},200);});
+function init(){readColors();build();M.st=stats();const s={n:0,idx:0};for(let f=0;f<M.nF;f++)if(M.fon[f]&&M.fpk[f]>=HITMIN&&M.fpk[f]<DENSE){s.n++;if(M.fidx[f])s.idx++;}M.sel=s;
+  procShown=false;dvAnimStart=-1;const pb=document.getElementById("procBody");pb.className="pending";pb.textContent="Runs when collection finishes, or jump with chapter 5.";
+  document.getElementById("dvPend").style.display="";document.getElementById("dvBody").style.display="none";resetReveal();setLegend();setNotes();}
+fillParams();init();zoom=10;requestAnimationFrame(frame);
+
+// ---------- keep controls in view when embedded in an auto-height iframe ----------
+(function(){const ctrl=document.getElementById("ctrl");let off=null;
+ function place(){if(off===null)return;ctrl.classList.add("emb");const sh=ctrl.parentElement;
+  if(innerWidth<=900){ctrl.style.transform="";ctrl.classList.remove("emb");return;}
+  const top=sh.getBoundingClientRect().top+scrollY,y=Math.max(0,Math.min(off+8-top,sh.offsetHeight-ctrl.offsetHeight));ctrl.style.transform="translateY("+Math.round(y)+"px)";}
+ addEventListener("message",e=>{if(e.data&&typeof e.data.ssx==="number"){off=e.data.ssx;place();}});
+ addEventListener("resize",place);})();
+</script>
+</body>
+</html>
