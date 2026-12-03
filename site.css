@@ -197,7 +197,7 @@ main a,.c a{overflow-wrap:anywhere}
 main small{font-size:14px}
 /* === update2 === */
 .mobnote{display:none;background:#fff4e0;color:#12203d;border-bottom:2px solid #f0a04b;padding:10px 16px;font-size:15px;font-weight:600;text-align:center}
-@media(max-width:760px){.mobnote{display:block}}
+@media(max-width:760px){.mobnote{display:block;position:sticky;top:62px;z-index:19}}
 .ptop .ttag,.tool .ttag{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.3px;border-radius:4px;padding:2px 8px;vertical-align:middle}
 .ptop .ttag{background:#f0a04b;color:#12203d;margin-left:6px}
 .tool .ttag{margin:0 14px 14px;align-self:flex-start;background:#f3ece4;color:#12203d}
