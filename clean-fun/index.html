@@ -292,7 +292,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <button class="tvb" id="parBtn" title="Parent buttons">🍽️ Lunch</button>
   </header>
   <main id="app"></main>
-  <div id="ver">v19.12 4:55pm</div>
+  <div id="ver">v19.12 5:15pm</div>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
   <div id="par" hidden><div class="pbox"><div class="ph">🤫 Parent buttons</div><div class="pg"><button class="tvb" data-k="lunch">🍽️ Lunch in 1 min</button><button class="tvb" data-k="food">🍎 Hungry? Go eat</button><button class="tvb" data-k="water">💧 Drink water</button><button class="tvb" data-k="both">🍎💧 Eat and drink</button><button class="tvb" data-k="toilet">🚽 Toilet break</button><button class="tvb go" data-k="close">✕ Close</button></div></div></div>
@@ -357,7 +357,7 @@ const DEFAULT_ROOMS=[
  {name:'Entrance',emoji:'🚪',min:10,on:true,tasks:'👜 Bags emptied and put away\n🗑️ Rubbish in the bin\n👟 Shoes on the shoe rack\n🧥 Coats hung up\n🧸 Toys out of the entrance\n✨ Floor clear\n👟 Line up your own shoes\n🎒 Hang up your own bag\n🚗 Garage things go in the garage\n🧹 Vacuum the floor\n🤗 Cuddle Mummy'},
  {name:'Kids\' bedroom',emoji:'🛏️',min:10,on:true,tasks:'🛏️ Make the bed\n🧸 Toys back in their homes\n👕 Clothes in the drawers\n🧺 Dirty clothes in the basket\n📚 Books on the shelf\n✨ Floor clear\n🧹 Vacuum the floor\n🧦 Put ONE sock away\n🐻 Tuck teddy into bed\n🧺 Sort kids\' clothes into baskets\n🤗 Cuddle Mummy'},
  {name:'Reading room',emoji:'📖',min:10,on:true,tasks:'🛌 Sleeping bags and blankets folded\n🛏️ Pillows stacked\n👕 Clothes put away\n🧸 Toys back in their homes\n📚 Books back on the shelf\n🍪 Snack plates and cups to the kitchen\n✨ Floor clear\n🧹 Vacuum the floor\n🔦 Torch back in its place\n🧺 Sort kids\' clothes into baskets\n🤗 Cuddle Mummy'},
- {name:'Outside',emoji:'🌳',min:10,on:true,tasks:'🛝 Toys back in the shed\n👟 Shoes lined up\n🚲 Bikes and balls away\n🗑️ Rubbish in the bin\n🍂 Pick up 5 leaves\n⚽ Put ONE ball in the box\n🪣 Bring the bucket and spade in\n🤗 Cuddle Mummy'},
+ {name:'Outside',emoji:'🌳',min:10,on:true,tasks:'🧸 Tidy up the toys\n🤸 No indoor toys on the trampoline\n👟 Bring in shoes left outside\n🥤 Water bottles and food inside\n🧹 Sweep the leaves\n🪨 Pick up 5 rocks out of place\n⚽ Balls in the box\n🪢 Skipping ropes and hoops away\n🪣 Neaten buckets and water toys\n💦 Empty water toys, out of the rain\n🐦 Bird poo off the couch\n🧽 Poo off the bricks\n🚲 Bikes and scooters away\n🤗 Cuddle Mummy'},
  {name:"Daddy's jobs",emoji:'🎅',min:10,on:true,tasks:"🍖 Clean the BBQ\n🌳 Clean up outside\n🚿 Have a shower\n🎁 Shower us in gifts\n🤗 Cuddle Katya\n🤗 Cuddle Izzy\n🤗 Cuddle Mummy\n⏰ Come home on time\n☕ Make Mummy a cuppa\n📖 Read a bedtime story\n😘 Goodnight kisses for everyone"}
 ];
 const mkRoom=r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on!==false,tasks:parseTasks(r.tasks).map(t=>({...t,done:false,starred:false})),status:'todo',result:null});
@@ -409,12 +409,12 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:11,brightSec:30,capMin:30,sessMs:0,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:false,nudgeEvery:1,nextIn:0,cfgV:1};
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:12,brightSec:30,capMin:30,sessMs:0,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:false,nudgeEvery:1,nextIn:0,cfgV:1};
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}
  if((ST.mig||0)<2){const k=ST.rooms.find(r=>/kitchen/i.test(r.name));if(k){const tw=k.tasks.find(t=>t.t==='Table wiped');if(tw)tw.t='Wipe all tables';
   const def=mkRoom(DEFAULT_ROOMS.find(r=>/kitchen/i.test(r.name))).tasks;def.forEach((d,i)=>{if(!k.tasks.some(t=>t.t===d.t)){k.tasks.splice(Math.min(i,k.tasks.length),0,d);if(k.status==='done'){k.status='todo';k.result=null}}})}ST.mig=2}
- if((ST.mig||0)<11){DEFAULT_ROOMS.forEach((d,i)=>{if(!ST.rooms.some(x=>x.name===d.name)){const at=Math.min(i,ST.rooms.length);ST.rooms.splice(at,0,mkRoom(d));if(ST.phase==='room'&&ST.cur>=at)ST.cur++}})}
- if((ST.mig||0)<11){if(Array.isArray(ST.people)&&!ST.people.some(n=>/daddy/i.test(n)))ST.people.push('Daddy');ST.rooms.forEach(k=>{const d=DEFAULT_ROOMS.find(x=>x.name===k.name);if(!d)return;mkRoom(d).tasks.forEach((t,i)=>{if(!k.tasks.some(x=>x.t===t.t))k.tasks.splice(Math.min(i,k.tasks.length),0,t)})});ST.mig=11}
+ if((ST.mig||0)<12){DEFAULT_ROOMS.forEach((d,i)=>{if(!ST.rooms.some(x=>x.name===d.name)){const at=Math.min(i,ST.rooms.length);ST.rooms.splice(at,0,mkRoom(d));if(ST.phase==='room'&&ST.cur>=at)ST.cur++}})}
+ if((ST.mig||0)<12){if((o.mig||0)<12){const out=ST.rooms.find(x=>x.name==='Outside');if(out){const old=out.tasks;out.tasks=mkRoom(DEFAULT_ROOMS.find(x=>x.name==='Outside')).tasks.map(t=>old.find(x=>x.t===t.t)||t)}}if(Array.isArray(ST.people)&&!ST.people.some(n=>/daddy/i.test(n)))ST.people.push('Daddy');ST.rooms.forEach(k=>{const d=DEFAULT_ROOMS.find(x=>x.name===k.name);if(!d)return;mkRoom(d).tasks.forEach((t,i)=>{if(!k.tasks.some(x=>x.t===t.t))k.tasks.splice(Math.min(i,k.tasks.length),0,t)})});ST.mig=12}
  if((o.mig||0)<7){ST.grumpyMin=1;ST.nudgeEvery=1;ST.dim=true}
  if((o.mig||0)<11)ST.autoNext=false;
  if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
@@ -860,7 +860,7 @@ addEventListener('popstate',()=>{if(!$('setup').hidden)closeSetup(true);$('ctl')
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
  root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">✕ Close: back to the TV screen</button></div>':''}
-  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 4:55pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 5:15pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
   <div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
  const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
