@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b6b">
+<title>Clean Fun</title>
+<meta name="claude:search" content="A tidy-up game shown on a TV and run from a phone. Each room has a countdown clock and a list of jobs. Ticking a job gives a small star reward, and finishing before time runs out sets off fireworks and jumping bunnies. Christmas theme, teal and yellow, made for young children.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f6b6b;--bg2:#0a5555;--card:#f9de8a;--ink:#20160a;--pink:#ff5d8f;--paper:#fff8e6;--on:#fff;--green:#2fbf71;--red:#e5383b;--orange:#ff9f1c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg)}
+body.tvmode{overflow:hidden}
+.yl{display:inline-block;filter:drop-shadow(0 0 1.2px #4a3000) drop-shadow(0 0 1.2px #4a3000)}
+button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
+
+/* ================= TV ================= */
+#tv{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;display:flex;flex-direction:column;color:var(--on);font:24px/1.35 Nunito,system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#14807e,var(--bg) 60%)}
+#tv h1,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+#tv header{display:flex;align-items:center;gap:14px;height:96px;padding:0 44px;flex:none}
+#tv header h1{font-size:44px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font:800 30px "Baloo 2",sans-serif;background:rgba(255,255,255,.16);border-radius:16px;padding:6px 18px;white-space:nowrap}
+.tvb{font:800 26px "Baloo 2",sans-serif;border:0;border-radius:18px;min-height:56px;padding:6px 22px;color:var(--ink);background:var(--paper);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.tvb.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.tvb.on{background:#fff;color:var(--ink)}
+.tvb:active{transform:translateY(3px)}
+#app{flex:1;display:flex;flex-direction:column;padding:0 44px 34px;min-height:0;position:relative}
+
+/* home board */
+.home{flex:1;display:flex;flex-direction:column;gap:22px;min-height:0;padding-top:8px}
+.rooms{flex:1;display:grid;gap:22px;min-height:0}
+.tile{position:relative;background:var(--card);color:var(--ink);border:0;border-radius:30px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 0 rgba(0,0,0,.25);text-align:center;font:inherit}
+.tile .e{font-size:110px;line-height:1}
+.tile b{font:800 38px/1.05 "Baloo 2",sans-serif}
+.tile small{font:800 24px Nunito,sans-serif;opacity:.75}
+.tile.done{background:#d8f5e3}
+.tile.next{outline:10px solid var(--pink);outline-offset:4px}
+.tile .badge{position:absolute;top:-18px;right:-10px;font-size:76px;line-height:1;filter:drop-shadow(0 4px 2px rgba(0,0,0,.3))}
+.pips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pips i{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.14)}
+.pips i.d{background:var(--green)}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;flex:none;align-items:stretch}
+.meter{position:relative;height:96px;border-radius:26px;background:rgba(255,255,255,.16);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd166,var(--pink));border-radius:26px;transition:width .6s}
+.meter span{position:absolute;inset:0;display:flex;align-items:center;padding:0 30px;font:800 40px "Baloo 2";text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.prize{background:var(--pink);border-radius:26px;padding:10px 30px;display:flex;align-items:center;gap:16px;font:800 36px "Baloo 2";max-width:620px}
+.prize .e{font-size:60px}
+.rew{flex:none;display:flex;gap:16px}
+.rew div{flex:1;background:rgba(255,255,255,.12);border-radius:22px;padding:10px 16px;font:800 30px/1.1 "Baloo 2";display:flex;align-items:center;gap:12px;opacity:.75}
+.rew div.u{background:#ffd166;color:var(--ink);opacity:1;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.rew b{font-size:36px}
+.hint{flex:none;text-align:center;font:800 40px "Baloo 2";background:rgba(0,0,0,.18);border-radius:22px;padding:12px}
+.hint .n{color:#ffd166}
+.code{position:absolute;right:44px;top:-4px;font:800 22px Nunito;opacity:.75}
+
+/* room view — deliberately still: nothing moves except the clock digits */
+.roomv{flex:1;display:grid;grid-template-columns:600px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:22px 28px;min-height:0}
+.clock{grid-row:1/3;background:var(--card);color:var(--ink);border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 14px 0 rgba(0,0,0,.25);padding:20px;text-align:center}
+.clock .remo{font-size:120px;line-height:1}
+.clock .rname{font:800 54px/1.05 "Baloo 2"}
+.ring{width:440px;height:440px}
+.ring circle{fill:none;stroke-width:26}
+.clock .rsub{font:800 30px/1.2 "Baloo 2";max-width:520px}
+.clock.over{background:#ffe3c2}
+.clock.paused .ring{opacity:.45}
+.tasks{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:18px;min-height:0}
+.task{position:relative;background:var(--paper);color:var(--ink);border-radius:28px;display:flex;align-items:center;gap:20px;padding:10px 26px;box-shadow:0 10px 0 rgba(0,0,0,.22);font:800 38px/1.1 "Baloo 2";border:0;text-align:left;cursor:pointer}
+.task .te{font-size:72px;line-height:1;flex:none}
+.task .tl{flex:1}
+.task .tk{flex:none;width:74px;height:74px;border-radius:50%;border:7px solid rgba(0,0,0,.2);display:grid;place-items:center;font-size:48px;color:#fff}
+.task .who{position:absolute;left:26px;bottom:8px;display:flex;gap:6px}
+.task .who i{font:800 20px Nunito;font-style:normal;color:#fff;border-radius:10px;padding:1px 10px}
+.task.d{background:#c9f2d9}
+.task.d .tk{background:var(--green);border-color:var(--green)}
+.task.d .tl{text-decoration:line-through;text-decoration-thickness:4px;opacity:.6}
+.rbar{position:relative;height:70px;border-radius:22px;background:rgba(255,255,255,.16);overflow:hidden}
+.rbar i{position:absolute;inset:0 auto 0 0;background:var(--green);transition:width .5s}
+.rbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 34px "Baloo 2";text-shadow:0 2px 3px rgba(0,0,0,.35)}
+
+/* reminder banner (static card, not animated) */
+#banner{position:absolute;left:50%;top:110px;transform:translateX(-50%);z-index:40;background:#fff;color:var(--ink);border-radius:36px;padding:26px 46px;display:flex;align-items:center;gap:26px;box-shadow:0 16px 0 rgba(0,0,0,.25),0 0 0 10px var(--pink);max-width:1400px}
+#banner[hidden]{display:none}
+#banner .e{flex:none;width:140px;text-align:center;font-size:110px;line-height:1}
+#banner .t{font:800 54px/1.1 "Baloo 2"}
+
+/* controls (tap screen to show, auto-hide) */
+#ctl{position:absolute;left:0;right:0;bottom:0;z-index:60;display:flex;gap:12px;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
+#ctl[hidden]{display:none}
+#soundTip{position:absolute;left:50%;top:100px;transform:translateX(-50%);z-index:39;background:var(--pink);color:#fff;border-radius:20px;padding:10px 28px;font:800 28px "Baloo 2"}
+#soundTip[hidden]{display:none}
+
+/* parties */
+#party{position:absolute;inset:0;z-index:50;pointer-events:none}
+#party[hidden]{display:none}
+#party .dim{position:absolute;inset:0;background:radial-gradient(circle,rgba(10,20,40,.35),rgba(10,20,40,.8))}
+#fx{position:absolute;inset:0;width:1600px;height:900px;z-index:52;pointer-events:none}
+#pmsg{position:absolute;left:0;right:0;top:150px;text-align:center;z-index:53}
+#pmsg .e{font-size:200px;line-height:1;display:inline-block;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+#pmsg .t{font:800 84px/1.05 "Baloo 2";text-shadow:0 6px 0 rgba(0,0,0,.35);padding:0 60px}
+#pmsg .s{font:800 44px/1.15 "Baloo 2";color:#ffd166;margin-top:10px;padding:0 60px}
+#bunnies{position:absolute;inset:0;z-index:54;pointer-events:none;overflow:hidden}
+.bunw{position:absolute;bottom:-20px;width:170px;animation:run var(--dur) linear forwards}
+.bun{width:170px;animation:hop .42s ease-in-out infinite alternate;animation-delay:var(--dl);transform-origin:50% 100%}
+@keyframes hop{0%{transform:translateY(0) scale(1.08,.9)}35%{transform:translateY(-60px) scale(1,1)}100%{transform:translateY(-250px) scale(.96,1.05) rotate(var(--rot))}}
+@keyframes run{from{transform:translate(var(--x0),260px)}12%{transform:translate(calc(var(--x0) + (var(--x1) - var(--x0))*.12),0)}88%{transform:translate(calc(var(--x0) + (var(--x1) - var(--x0))*.88),0)}to{transform:translate(var(--x1),260px)}}
+.peek{position:absolute;bottom:-30px;width:140px;z-index:54;animation:peek 1.6s ease-in-out forwards}
+@keyframes peek{0%{transform:translateY(180px)}25%{transform:translateY(-10px)}40%{transform:translateY(-120px)}55%{transform:translateY(-10px)}75%{transform:translateY(0)}100%{transform:translateY(200px)}}
+.plus{position:absolute;z-index:56;font:800 72px "Baloo 2";color:var(--pink);-webkit-text-stroke:3px #fff;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.25);animation:floatup 1.5s ease-out forwards;pointer-events:none;white-space:nowrap}
+@keyframes floatup{from{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-30px) scale(1.15);opacity:1}to{transform:translate(-50%,-150px) scale(1);opacity:0}}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+
+/* pairing box */
+#pair{position:absolute;inset:0;z-index:70;background:rgba(0,0,0,.6);display:grid;place-items:center}
+#pair[hidden]{display:none}
+#pair .panel{background:var(--paper);color:var(--ink);border-radius:36px;padding:40px 50px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center;width:1200px}
+#qr{width:360px;height:360px;background:#fff;border-radius:20px;display:grid;place-items:center;padding:14px}
+#qr svg,#qr img{width:100%;height:100%}
+#pair h2{font:800 54px "Baloo 2";margin:0 0 10px}
+#pair .cd{font:800 96px "Baloo 2";letter-spacing:.12em;color:var(--pink)}
+#pair p{font:700 28px Nunito;margin:8px 0}
+
+/* ================= REMOTE (phone) ================= */
+#setup{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+#setup[hidden]{display:none}
+.rm{max-width:560px;margin:0 auto;padding:14px 14px 60px;color:#fff;font:600 17px/1.35 Nunito,system-ui,sans-serif}
+.rm h2{font:800 26px "Baloo 2";margin:0}
+.rm h3{font:800 21px "Baloo 2";margin:18px 0 8px}
+.rmHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rmHead h2{flex:1}
+.conn{font:800 14px Nunito;border-radius:12px;padding:4px 10px;background:rgba(255,255,255,.2)}
+.conn.ok{background:var(--green)}
+.conn.bad{background:var(--red)}
+.rcard{background:var(--card);color:var(--ink);border-radius:22px;padding:14px;margin:10px 0;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.rnow{display:flex;align-items:center;gap:12px}
+.rnow .e{font-size:54px;line-height:1}
+.rnow .n{font:800 24px/1.1 "Baloo 2";flex:1}
+.rtime{font:800 52px/1 "Baloo 2";font-variant-numeric:tabular-nums}
+.rtime.over{color:#d45d00}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rb{font:800 19px/1.1 "Baloo 2";border:0;border-radius:16px;min-height:54px;padding:8px 10px;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);width:100%}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.rb.go{background:var(--pink);color:#fff;font-size:22px;min-height:64px}
+.rb.ok{background:var(--green);color:#fff}
+.rb.on{background:#fff;outline:3px solid var(--green)}
+.rb.off{background:rgba(255,255,255,.25);color:#fff}
+.rb:disabled{opacity:.45}
+.rtask{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start;min-height:58px;margin:6px 0}
+.rtask .e{font-size:28px}
+.rtask .l{flex:1}
+.rtask .c{width:34px;height:34px;border-radius:50%;border:4px solid rgba(0,0,0,.2);display:grid;place-items:center;color:#fff;font-size:20px}
+.rtask.d{background:#c9f2d9}
+.rwho{display:flex;gap:6px;margin:-2px 0 10px 8px;flex-wrap:wrap}
+.rwho button{font:800 15px Nunito;border:3px solid currentColor;border-radius:14px;min-height:38px;padding:2px 12px;background:#fff}
+.rwho button.on{color:#fff!important}
+.ledger{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ledger span{font:800 18px "Baloo 2";color:#fff;border-radius:14px;padding:4px 12px}
+.rtask.d .c{background:var(--green);border-color:var(--green)}
+.rroom{display:flex;align-items:center;gap:10px;text-align:left;margin:6px 0;min-height:58px}
+.rroom .e{font-size:30px}
+.rroom .l{flex:1}
+.small{font:700 14px Nunito;opacity:.85}
+.rin,.rta{width:100%;font:700 17px Nunito;border-radius:12px;border:0;padding:10px;color:var(--ink);background:#fff}
+.rta{min-height:120px;resize:vertical}
+.redit{background:rgba(255,255,255,.12);border-radius:18px;padding:12px;margin:10px 0;display:grid;gap:8px}
+.redit .top{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center}
+.redit .top input:first-child{text-align:center;font-size:26px;padding:4px}
+.mins{display:flex;align-items:center;gap:8px}
+.mins .rb{width:46px;min-height:44px}
+.mins b{font:800 20px "Baloo 2";min-width:70px;text-align:center}
+details{background:rgba(0,0,0,.15);border-radius:18px;padding:10px 12px;margin-top:14px}
+summary{font:800 21px "Baloo 2";cursor:pointer}
+.chk{display:flex;align-items:center;gap:8px;font:800 16px Nunito}
+.chk input{width:24px;height:24px;accent-color:var(--pink)}
+.closeSetup{position:sticky;top:0;z-index:2;margin:-14px -14px 10px;padding:10px 14px;background:var(--bg2);display:flex;gap:10px}
+.closeSetup[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.bun,.bunw,.peek,.plus,#pmsg .e{animation-duration:.01s}}
+</style>
+</head>
+<body>
+
+<!-- ============ TV screen ============ -->
+<div id="tv" hidden>
+  <header>
+    <h1 id="title">🎄 Clean Fun</h1>
+    <span id="pPeople" style="display:flex;gap:10px"></span>
+    <span class="pill" id="pStars" hidden>⭐ 0</span>
+    <span class="pill" id="pTroph">🏆 0</span>
+    <span class="pill" id="pHouse">⏱ 0 min</span>
+    <button class="tvb ghost" id="wakeBtn">Keep screen on</button>
+  </header>
+  <main id="app"></main>
+  <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
+  <div id="party" hidden><div class="dim"></div><div id="pmsg"></div><div id="bunnies"></div></div>
+  <canvas id="fx" width="1600" height="900"></canvas>
+  <div id="soundTip">🔊 Tap here (or press OK) to turn on sounds</div>
+  <div id="ctl" hidden>
+    <button class="tvb" data-c="pause" id="cPause">⏸ Pause</button>
+    <button class="tvb" data-c="add">+2 min</button>
+    <button class="tvb" data-c="done" id="cDone">✅ Room done</button>
+    <button class="tvb" data-c="next" id="cNext">▶ Next room</button>
+    <button class="tvb" data-c="home">🏠 Rooms</button>
+    <button class="tvb" data-c="setup">⚙️ Controls</button>
+    <button class="tvb" data-c="pair">📱 Phone remote</button>
+  </div>
+  <div id="pair" hidden><div class="panel">
+    <div id="qr">…</div>
+    <div>
+      <h2>📱 Use your phone as the remote</h2>
+      <p>Scan this with the phone camera, or open the link below and type the code:</p>
+      <div class="cd" id="pairCode">……</div>
+      <p id="pairUrl" style="word-break:break-all;font-size:22px"></p>
+      <p id="pairState" class="small" style="font-size:22px"></p>
+      <button class="tvb" id="pairClose" style="margin-top:12px">Close</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ Controls (phone remote, or overlay on the TV device) ============ -->
+<div id="setup" hidden><div class="rm" id="rm"></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const P=new URLSearchParams(location.search);
+const IS_REMOTE=P.has('remote');
+const BASE=location.origin+location.pathname;
+const YEL=/(⭐|🌟|☀️|🍌|🧽|💡|🔔|🟡|⚡|🧀|👏|🙌|🏆|🏅|🥇|📣|🧹)/gu;
+const yl=h=>h.replace(YEL,'<span class="yl">$1</span>');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=ms=>{const neg=ms<0;let s=Math.ceil(Math.abs(ms)/1000);if(neg)s=Math.floor(Math.abs(ms)/1000);return (neg?'+':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const EMO=/^\s*(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u;
+const parseTasks=txt=>txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(EMO);return m?{e:m[1],t:l.slice(m[0].length).trim()||m[1]}:{e:'✨',t:l}});
+
+/* ================= default rooms ================= */
+const DEFAULT_ROOMS=[
+ {name:'Library',emoji:'📚',min:10,on:true,tasks:'📚 Books back on the shelves\n🛋️ Couch tidy, cushions fluffed\n🧸 Toys out of the library\n✨ Floor clear'},
+ {name:'Playing room',emoji:'🧸',min:10,on:true,tasks:'🧱 Blocks and Lego in the box\n🧸 Teddies and dolls go home\n📖 Books on the shelf\n👗 Dress-ups put away\n✨ Floor clear'},
+ {name:'Kitchen & dining',emoji:'🍽️',min:10,on:true,tasks:'🍽️ Plates and cups to the sink\n🚰 Kitchen sink tidy\n🧽 Table wiped\n🪑 Chairs pushed in\n🧹 Crumbs swept'},
+ {name:'Laundry',emoji:'🧺',min:10,on:true,tasks:'🧺 Dirty clothes in the basket\n🧦 Socks matched\n👕 Clothes folded\n🗄️ Clothes put away'},
+ {name:'Outside',emoji:'🌳',min:10,on:true,tasks:'🛝 Toys back in the shed\n👟 Shoes lined up\n🚲 Bikes and balls away\n🗑️ Rubbish in the bin'}
+];
+const mkRoom=r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on!==false,tasks:parseTasks(r.tasks).map(t=>({...t,done:false,starred:false})),status:'todo',result:null});
+
+/* ================= reminders (elves + Santa-daddy) ================= */
+const NUDGES=[
+ ['👀','Are you making progress, little elves?'],
+ ['🧼','Have you washed your hands, little elves?'],
+ ['🧝','Are you being good little elves?'],
+ ['🧝','Are you wearing your elf clothes?'],
+ ['🎅','Santa Daddy will be SO happy when he sees this!'],
+ ['❤️','Daddy loves you so much. Let\'s make a wonderful surprise for him!'],
+ ['🎁','A sparkly clean house is the best Christmas surprise for Daddy!'],
+ ['🙈','The TV won\'t change if you stare at it. Go and tidy!'],
+ ['🏆','Beat the clock and you get FIREWORKS!'],
+ ['🐰','The bunnies are waiting to jump for you!'],
+ ['💪','Keep going, super speedy elves!'],
+ ['🔎','Look around. What is left to tidy?'],
+ ['⭐','Every job you finish wins a star!']
+];
+const CHEERS=['Yay!','Super!','Wow!','Great job!','Elf power!','Brilliant!','Sparkly!','Woohoo!'];
+const speakable=s=>s.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu,'').replace(/\s+/g,' ').trim();
+
+/* ================= audio ================= */
+let ac=null;
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function bell(f,t,v=.22,dur=.7,type='sine'){if(!ac)return;const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ [[1,type,1],[2,'sine',.25],[3,'sine',.08]].forEach(([m,ty,a])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=a;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.05)});g.connect(ac.destination)}
+function noise(t,dur,v,freq){if(!ac)return;const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+ const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=.8;const g=ac.createGain();g.gain.value=v;s.connect(f).connect(g).connect(ac.destination);s.start(t)}
+const SFX={
+ chime(){const t=ac.currentTime+.02;[1046.5,1318.5,1568,2093].forEach((f,i)=>bell(f,t+i*.08,.18,.6))},
+ ding(){const t=ac.currentTime+.02;bell(1318.5,t,.25,.9);bell(1046.5,t+.35,.25,1.2)},
+ tick(hi){const t=ac.currentTime+.01;bell(hi?1760:1200,t,hi?.25:.14,.18,'triangle')},
+ alarm(){const t=ac.currentTime+.02;for(let i=0;i<6;i++)bell(i%2?1568:1975.5,t+i*.16,.2,.25)},
+ fanfare(){const t=ac.currentTime+.03;[[523.3,0],[523.3,.14],[523.3,.28],[659.3,.42],[784,.7],[659.3,.98],[784,1.12]].forEach(([f,d])=>bell(f,t+d,.22,.4,'triangle'));[1046.5,1318.5,1568].forEach(f=>bell(f,t+1.3,.16,1.8,'triangle'))},
+ tada(){const t=ac.currentTime+.03;[523.3,659.3,784,1046.5].forEach((f,i)=>bell(f,t+i*.11,.2,.8,'triangle'))},
+ pop(){const t=ac.currentTime+.01;noise(t,.5,.55,700);for(let i=0;i<6;i++)noise(t+.15+Math.random()*.4,.05,.25,3000+Math.random()*3000)},
+ boing(){if(!ac)return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(820,t+.18);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)},
+ jingle(){const t=ac.currentTime+.03;[659.3,659.3,659.3,0,659.3,659.3,659.3,0,659.3,784,523.3,587.3,659.3].forEach((f,i)=>{if(f)bell(f,t+i*.16,.16,.35)})}
+};
+function sfx(k,...a){if(!ST.sound||!A())return;try{SFX[k](...a)}catch(e){}}
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en-AU/i.test(x.lang))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;const t=speakable(text);if(!t)return;setTimeout(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=.95;u.pitch=1.2;u.volume=1;speechSynthesis.speak(u)}catch(e){}},delay)}
+
+/* ================= state (TV is the source of truth) ================= */
+const KEY='cleanfun-v1';
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],score:{},wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
+const onRooms=()=>ST.rooms.map((r,i)=>[r,i]).filter(([r])=>r.on);
+const nextIdx=()=>{const x=onRooms().find(([r])=>r.status!=='done');return x?x[1]:-1};
+const PCOL=['#ff5d8f','#9b5de5','#ff9f1c','#00b4d8','#2fbf71'];
+const pcol=n=>PCOL[Math.max(0,(ST.people||[]).indexOf(n))%PCOL.length];
+const unlocked=()=>{const rs=onRooms();if(!rs.length)return 0;const d=rs.filter(([r])=>r.status==='done').length;return Math.floor(d/rs.length*(ST.rewards||[]).length)};
+const houseLeft=()=>onRooms().reduce((s,[r,i])=>s+(r.status==='done'?0:(i===ST.cur&&ST.phase==='room'?Math.max(0,ST.left):r.min*60000)),0);
+
+/* ================= TV ================= */
+let scale=1;
+function fit(){const tv=$('tv');scale=Math.min(innerWidth/1600,innerHeight/900);tv.style.transform=`translate(-50%,-50%) scale(${scale})`}
+
+function header(){
+ $('pStars').textContent='⭐ '+ST.stars;
+ $('pPeople').innerHTML=(ST.people||[]).map(n=>`<span class="pill" style="background:${(ST.score||{})[n]?pcol(n):'rgba(0,0,0,.3)'}">${esc(n)} ⭐${(ST.score||{})[n]||0}</span>`).join('');
+ $('pTroph').innerHTML=yl(`🏆 ${ST.gold}${ST.medal?'  🏅 '+ST.medal:''}`);
+ $('pHouse').textContent='⏱ '+Math.ceil(houseLeft()/60000)+' min left';
+ $('wakeBtn').textContent=ST.wake?'☀️ Screen stays on ✓':'Keep screen on';$('wakeBtn').classList.toggle('on',ST.wake);
+}
+function renderTV(){header();if(ST.phase==='room')renderRoom();else renderHome();updateCtl()}
+
+function renderHome(){
+ const rs=onRooms(),nx=nextIdx(),done=rs.filter(([r])=>r.status==='done').length;
+ const cols=rs.length<=3?rs.length||1:rs.length<=5?rs.length:Math.ceil(rs.length/2);
+ let hint;
+ if(!rs.length)hint='Add some rooms on the phone ⚙️';
+ else if(nx<0)hint='🎉 The whole house is sparkling! Santa Daddy will be so proud! 🎅';
+ else if(ST.phase==='next'&&!ST.paused)hint=`Next up: <span class="n">${esc(ST.rooms[nx].emoji)} ${esc(ST.rooms[nx].name)}</span> starts in <span class="n" id="nextIn">${Math.ceil(ST.nextIn/1000)}</span>…`;
+ else hint=`Next up: <span class="n">${esc(ST.rooms[nx].emoji)} ${esc(ST.rooms[nx].name)}</span> · ${ST.rooms[nx].min} minutes`;
+ $('app').innerHTML=yl(`<div class="home">
+  <div class="rooms" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${rs.map(([r,i])=>`
+   <button class="tile ${r.status==='done'?'done':''} ${i===nx?'next':''}" data-r="${i}">
+    ${r.result?`<span class="badge">${r.result==='gold'?'🏆':'🏅'}</span>`:''}
+    <span class="e">${esc(r.emoji)}</span><b>${esc(r.name)}</b><small>${r.status==='done'?'Done!':r.min+' minutes'}</small>
+    <span class="pips">${r.tasks.map(t=>`<i class="${t.done?'d':''}"></i>`).join('')}</span>
+   </button>`).join('')}</div>
+  <div class="hrow">
+   <div class="meter"><i style="width:${rs.length?Math.round(done/rs.length*100):0}%"></i><span>🏠 Sparkle meter: ${done} of ${rs.length} rooms</span></div>
+   ${ST.prize?`<div class="prize"><span class="e">🎁</span><span>${esc(ST.prize)}</span></div>`:''}
+  </div>
+  ${(ST.rewards||[]).length?`<div class="rew">${ST.rewards.map((w,i)=>`<div class="${i<unlocked()?'u':''}"><b>${i<unlocked()?'🎉':'🔒'}</b><span>${esc(w)}</span></div>`).join('')}</div>`:''}
+  <div class="hint">${hint}</div></div>`);
+ $('app').querySelectorAll('.tile').forEach(b=>b.onclick=()=>cmd({cmd:'start',r:+b.dataset.r}));
+}
+
+const RING_C=2*Math.PI*190;
+function renderRoom(){
+ const r=ST.rooms[ST.cur];
+ $('app').innerHTML=yl(`<div class="roomv">
+  <div class="clock" id="clock">
+   <div class="remo">${esc(r.emoji)}</div><div class="rname">${esc(r.name)}</div>
+   <svg class="ring" viewBox="0 0 440 440"><circle cx="220" cy="220" r="190" stroke="rgba(0,0,0,.1)"/>
+    <circle id="arc" cx="220" cy="220" r="190" stroke="#2fbf71" stroke-linecap="round" stroke-dasharray="${RING_C}" transform="rotate(-90 220 220)"/>
+    <text id="tleft" x="220" y="250" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="104" fill="#20160a"></text>
+    <text id="tsub" x="220" y="318" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="30" fill="#20160a" opacity=".6"></text></svg>
+   <div class="rsub" id="rsub"></div>
+  </div>
+  <div class="tasks" id="tasks"></div>
+  <div class="rbar" id="rbar"><i></i><span></span></div></div>`);
+ renderTasks();updateClock();
+}
+function renderTasks(){
+ const r=ST.rooms[ST.cur],el=$('tasks');if(!el)return;
+ el.style.gridTemplateColumns=r.tasks.length<=3?'1fr':'1fr 1fr';
+ el.innerHTML=yl(r.tasks.map((t,i)=>`<button class="task ${t.done?'d':''}" data-t="${i}"><span class="te">${esc(t.e)}</span><span class="tl">${esc(t.t)}</span><span class="tk">${t.done?'✓':''}</span>${(t.who||[]).length?`<span class="who">${t.who.map(n=>`<i style="background:${pcol(n)}">${esc(n)}</i>`).join('')}</span>`:''}</button>`).join(''));
+ el.querySelectorAll('.task').forEach(b=>b.onclick=()=>cmd({cmd:'task',r:ST.cur,t:+b.dataset.t}));
+ const n=r.tasks.filter(t=>t.done).length,bar=$('rbar');
+ bar.querySelector('i').style.width=(r.tasks.length?n/r.tasks.length*100:0)+'%';
+ bar.querySelector('span').textContent=`${n} of ${r.tasks.length} jobs done ⭐`;
+}
+function updateClock(){
+ const a=$('arc');if(!a)return;const over=ST.left<0,f=over?1:Math.max(0,ST.left/ST.total);
+ a.setAttribute('stroke-dashoffset',RING_C*(1-f));
+ a.setAttribute('stroke',over?'#ff9f1c':f>.5?'#2fbf71':f>.2?'#ffb703':'#ff5d8f');
+ $('tleft').textContent=fmt(ST.left);
+ $('tsub').textContent=ST.paused?'paused':over?'over time':'left';
+ $('clock').classList.toggle('over',over);$('clock').classList.toggle('paused',ST.paused);
+ const rs=$('rsub'),txt=ST.paused?'⏸ Paused':over?'Keep going! Finish for a medal 🏅':'Beat the clock for FIREWORKS 🎆';
+ if(rs.dataset.t!==txt){rs.dataset.t=txt;rs.innerHTML=yl(txt)}
+}
+let ctlT=null;
+function updateCtl(){
+ const inRoom=ST.phase==='room';
+ $('cPause').hidden=!inRoom;$('cDone').hidden=!inRoom;$('cPause').textContent=ST.paused?'▶ Resume':'⏸ Pause';
+ document.querySelector('#ctl [data-c=add]').hidden=!inRoom;$('cNext').hidden=inRoom||nextIdx()<0;
+}
+function showCtl(){$('ctl').hidden=false;updateCtl();clearTimeout(ctlT);ctlT=setTimeout(()=>$('ctl').hidden=true,7000)}
+
+/* banners */
+let banT=null;
+function banner(e,t,ms=6000){$('bE').innerHTML=yl(e);$('bT').textContent=t;$('banner').hidden=false;clearTimeout(banT);banT=setTimeout(()=>$('banner').hidden=true,ms)}
+function announce(e,t,snd='ding'){banner(e,t);sfx(snd);say(t,snd==='ding'?900:300)}
+
+/* ---------- fireworks / confetti / sparkles ---------- */
+const FX={parts:[],rockets:[],raf:0,fw:0,lastLaunch:0};
+const HUES=['#ff5d8f','#ffd166','#06d6a0','#4cc9f0','#b388ff','#ff9f1c','#ffffff'];
+function fxStart(){if(!FX.raf)FX.raf=requestAnimationFrame(fxLoop)}
+function burst(x,y,n,colors,spd=6,life=70,star=false){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=spd*(.35+Math.random()*.75);FX.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,c:pick(colors),r:star?6:4.5+Math.random()*4,g:.07,star})}fxStart()}
+function confetti(n){for(let i=0;i<n;i++)FX.parts.push({x:Math.random()*1600,y:-20-Math.random()*300,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,life:260,max:260,c:pick(HUES),r:9,g:.03,conf:true,rot:Math.random()*6,vr:(Math.random()-.5)*.3});fxStart()}
+function fireworks(ms){FX.fw=performance.now()+ms;fxStart()}
+function fxLoop(now){
+ const c=$('fx'),x=c.getContext('2d');x.clearRect(0,0,1600,900);
+ if(now<FX.fw&&now-FX.lastLaunch>330){FX.lastLaunch=now;FX.rockets.push({x:200+Math.random()*1200,y:900,vy:-(13+Math.random()*4),ty:120+Math.random()*320,c:pick(HUES)})}
+ FX.rockets=FX.rockets.filter(r=>{r.y+=r.vy;r.vy*=.985;x.fillStyle=r.c;x.beginPath();x.arc(r.x,r.y,5,0,7);x.fill();
+  if(r.y<=r.ty||r.vy>-2){const cs=[r.c,pick(HUES),'#fff'];burst(r.x,r.y,120,cs,10,85);sfx('pop');return false}return true});
+ x.globalCompositeOperation='lighter';
+ FX.parts=FX.parts.filter(p=>{p.vx*=.985;p.vy=p.vy*.985+p.g;p.x+=p.vx;p.y+=p.vy;p.life--;const a=Math.max(0,p.life/p.max);
+  if(p.conf){x.globalCompositeOperation='source-over';p.rot+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.rot);x.globalAlpha=Math.min(1,a*2);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore();x.globalCompositeOperation='lighter'}
+  else if(p.star){x.globalAlpha=a;x.fillStyle=p.c;starPath(x,p.x,p.y,p.r*(.6+a),p.r*.4*(.6+a));x.fill()}
+  else{x.globalAlpha=a;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r*(.4+a*.6),0,7);x.fill()}
+  return p.life>0&&p.y<1000});
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';
+ if(FX.parts.length||FX.rockets.length||now<FX.fw)FX.raf=requestAnimationFrame(fxLoop);else{FX.raf=0;x.clearRect(0,0,1600,900)}
+}
+function starPath(x,cx,cy,R,r){x.beginPath();for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r:R;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath()}
+
+/* ---------- bunnies ---------- */
+const BUNNY=(fur='#fff',inner='#ffb3c7')=>`<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#3a2a1a" stroke-width="3.5" stroke-linejoin="round">
+<ellipse cx="42" cy="34" rx="12" ry="30" fill="${fur}" transform="rotate(-10 42 34)"/><ellipse cx="78" cy="34" rx="12" ry="30" fill="${fur}" transform="rotate(10 78 34)"/>
+<ellipse cx="60" cy="118" rx="36" ry="28" fill="${fur}"/><circle cx="96" cy="122" r="10" fill="${fur}"/>
+<circle cx="60" cy="78" r="34" fill="${fur}"/>
+<ellipse cx="44" cy="141" rx="13" ry="7" fill="${fur}"/><ellipse cx="76" cy="141" rx="13" ry="7" fill="${fur}"/></g>
+<ellipse cx="42" cy="36" rx="5.5" ry="20" fill="${inner}" transform="rotate(-10 42 36)"/><ellipse cx="78" cy="36" rx="5.5" ry="20" fill="${inner}" transform="rotate(10 78 36)"/>
+<circle cx="48" cy="74" r="5" fill="#2a1a10"/><circle cx="72" cy="74" r="5" fill="#2a1a10"/><circle cx="49.8" cy="72" r="1.8" fill="#fff"/><circle cx="73.8" cy="72" r="1.8" fill="#fff"/>
+<ellipse cx="38" cy="86" rx="7" ry="4.5" fill="#ff8fab" opacity=".7"/><ellipse cx="82" cy="86" rx="7" ry="4.5" fill="#ff8fab" opacity=".7"/>
+<ellipse cx="60" cy="84" rx="4.5" ry="3.2" fill="#ff6b9a"/><path d="M60 87 q-5 6 -9 3 M60 87 q5 6 9 3" stroke="#3a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M34 106 q26 12 52 0 l-2 9 q-24 11 -48 0 z" fill="#e5383b" stroke="#a4161a" stroke-width="2.5"/><path d="M70 112 l4 22 l8 -3 l-4 -20 z" fill="#e5383b" stroke="#a4161a" stroke-width="2.5"/></svg>`;
+const FURS=[['#fff','#ffb3c7'],['#f5e1c8','#ffb3c7'],['#e8e8f0','#ffc4d6'],['#fff4e0','#ffa8bf']];
+function bunnies(n,ms){const box=$('bunnies');box.innerHTML='';
+ for(let i=0;i<n;i++){const w=document.createElement('div');w.className='bunw';const goRight=i%2===0;const x0=goRight?-200+Math.random()*500:1400-Math.random()*500,x1=goRight?x0+500+Math.random()*700:x0-500-Math.random()*700;
+  w.style.cssText=`--x0:${x0}px;--x1:${x1}px;--dur:${ms}ms;left:0`;const f=pick(FURS);
+  w.innerHTML=`<div class="bun" style="--dl:${-Math.random()*.4}s;--rot:${(Math.random()-.5)*16}deg;${goRight?'':'scale:-1 1'}">${BUNNY(f[0],f[1])}</div>`;box.appendChild(w)}
+ let k=0;const iv=setInterval(()=>{sfx('boing');if(++k>ms/420)clearInterval(iv)},420);
+}
+function peekBunny(x){const b=document.createElement('div');b.className='peek';b.style.left=Math.max(20,Math.min(1440,x-70))+'px';const f=pick(FURS);b.innerHTML=BUNNY(f[0],f[1]);$('tv').appendChild(b);setTimeout(()=>{sfx('boing')},350);setTimeout(()=>b.remove(),1700)}
+
+let partyUntil=0;
+function party(kind,room){
+ const box=$('party'),m=$('pmsg');box.hidden=false;
+ let ms;
+ if(kind==='gold'){ms=5000;m.innerHTML=yl(`<div class="e">🏆</div><div class="t">${esc(room.name)} done! You beat the clock!</div><div class="s">Santa Daddy will be so proud! 🎅❤️</div>`);
+  sfx('fanfare');fireworks(4600);bunnies(7,ms);confetti(120);say(`Hooray! ${room.name} is done and you beat the clock! Fireworks!`,1500)}
+ else if(kind==='late'){ms=3500;m.innerHTML=yl(`<div class="e">🏅</div><div class="t">${esc(room.name)} done!</div><div class="s">Next time beat the clock for fireworks 🎆</div>`);
+  sfx('tada');confetti(80);bunnies(2,ms);say(`${room.name} is done! Well done elves. Next time beat the clock for fireworks!`,700)}
+ else if(kind==='finale'){ms=8000;m.innerHTML=yl(`<div class="e">🎄</div><div class="t">The whole house is sparkling!</div><div class="s">${ST.prize?'🎁 '+esc(ST.prize)+' · ':''}Daddy is going to LOVE it! ❤️<br>${(ST.people||[]).map(n=>esc(n)+' ⭐'+((ST.score||{})[n]||0)).join(' · ')}</div>`);
+  sfx('jingle');setTimeout(()=>sfx('fanfare'),2200);fireworks(7600);bunnies(10,ms);confetti(200);say('You did it! The whole house is sparkling! What a wonderful Christmas surprise for Daddy!',2500)}
+ else{ms=5000;m.innerHTML=yl(`<div class="e">🎆</div><div class="t">Test fireworks!</div>`);sfx('fanfare');fireworks(4600);bunnies(6,ms)}
+ partyUntil=Date.now()+ms;
+ return new Promise(res=>setTimeout(()=>{box.hidden=true;$('bunnies').innerHTML='';res()},ms));
+}
+function tinyReward(el,who){
+ sfx('chime');const tv=$('tv').getBoundingClientRect();let x=800,y=450;
+ if(el){const b=el.getBoundingClientRect();x=(b.left+b.width/2-tv.left)/scale;y=(b.top+b.height/2-tv.top)/scale}
+ burst(x,y,30,['#ffd166','#ff5d8f','#fff','#06d6a0'],7,55,true);
+ const p=document.createElement('div');p.className='plus';p.style.left=x+'px';p.style.top=(y-60)+'px';p.innerHTML=yl('+⭐ '+(who?esc(who)+'!':pick(CHEERS)));$('tv').appendChild(p);setTimeout(()=>p.remove(),1600);
+ peekBunny(x);
+}
+
+/* ---------- timing and cues ---------- */
+let cues=[];
+function planCues(){const tot=ST.total/1000;cues=[];
+ const fixed=[];if(tot>=360)fixed.push([Math.round(tot/2),'⏳',`Halfway! ${Math.round(tot/120)} minutes left!`]);
+ if(tot>180)fixed.push([120,'⏰','Two minutes left!']);if(tot>90)fixed.push([60,'⏰','One minute left! Super speedy now!']);
+ fixed.forEach(f=>cues.push({at:f[0],e:f[1],t:f[2]}));
+ const every=(ST.nudgeEvery||2)*60;for(let t=tot-every;t>15;t-=every){if(fixed.some(f=>Math.abs(f[0]-t)<35))continue;cues.push({at:t,nudge:true})}
+ for(let s=10;s>=1;s--)cues.push({at:s,tick:true});
+ cues.push({at:0,up:true});
+ for(let k=1;k<=10;k++)cues.push({at:-k*every,over:true});
+}
+let nudgeBag=[];
+function nextNudge(){if(!nudgeBag.length){const rw=(ST.rewards||[]).map(w=>['🎁',`When we finish tidying: ${w.replace(EMO,'')}!`]);nudgeBag=NUDGES.concat(rw).sort(()=>Math.random()-.5)}return nudgeBag.pop()}
+function runCues(prev,now){for(const c of cues){const at=c.at*1000;if(prev>at&&now<=at){
+ const r=ST.rooms[ST.cur];
+ if(c.tick)sfx('tick',c.at<=3);
+ else if(c.up){sfx('alarm');banner('⏰',"Time's up! Keep going and finish for a medal 🏅",7000);say(`Time is up! Keep going and finish the ${r.name} to win a medal!`,1100)}
+ else if(c.over){const n=nextNudge();announce('💪',`Still going! Let's finish the ${r.name}! ${n[1]}`)}
+ else if(c.nudge){const n=nextNudge();announce(n[0],n[1])}
+ else announce(c.e,c.t)}}}
+
+let lastT=Date.now(),lastSend=0,lastSave=0;
+function tick(){
+ const now=Date.now(),dt=Math.min(2000,now-lastT);lastT=now;
+ if(ST.phase==='room'&&!ST.paused){const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
+   if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
+ if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
+ if(now-lastSend>1000){broadcast();lastSend=now}
+ if(now-lastSave>4000){save();lastSave=now}
+}
+
+function startRoom(i){const r=ST.rooms[i];if(!r)return;
+ ST.phase='room';ST.cur=i;ST.total=r.min*60000;ST.left=ST.total;ST.paused=false;r.status='active';
+ planCues();renderTV();$('banner').hidden=true;
+ sfx('jingle');say(`Let's tidy the ${r.name}, little elves! You have ${r.min} minutes. Ready, set, go!`,2300);
+ changed();
+}
+function toggleWho(ri,ti,n){const r=ST.rooms[ri];if(!r||!r.tasks[ti]||!(ST.people||[]).includes(n))return;const t=r.tasks[ti];t.who=t.who||[];ST.score=ST.score||{};
+ const k=t.who.indexOf(n);
+ if(k>=0){t.who.splice(k,1);ST.score[n]=Math.max(0,(ST.score[n]||0)-1);if(ST.phase==='room'&&ri===ST.cur)renderTasks();header();changed();return}
+ t.who.push(n);ST.score[n]=(ST.score[n]||0)+1;
+ if(!t.done){toggleTask(ri,ti,n);return}
+ if(ST.phase==='room'&&ri===ST.cur){renderTasks();tinyReward(document.querySelector(`.task[data-t="${ti}"]`),n);say('Well done '+n+'!',500)}
+ header();changed()}
+function toggleTask(ri,ti,who){const r=ST.rooms[ri];if(!r||!r.tasks[ti])return;const t=r.tasks[ti];t.done=!t.done;
+ if(t.done&&!t.starred){t.starred=true;ST.stars++;}
+ if(ST.phase==='room'&&ri===ST.cur){renderTasks();if(t.done){const el=document.querySelector(`.task[data-t="${ti}"]`);tinyReward(el,who);say(who?`Well done ${who}! ${t.t}!`:pick(CHEERS)+' '+t.t+'!',600)}
+  if(r.tasks.length&&r.tasks.every(x=>x.done))setTimeout(()=>{if(ST.phase==='room'&&ST.cur===ri&&r.tasks.every(x=>x.done))completeRoom()},1400)}
+ header();changed()}
+async function completeRoom(){if(ST.phase!=='room')return;const r=ST.rooms[ST.cur];const u0=unlocked();
+ r.status='done';r.result=ST.left>0?'gold':'late';r.tasks.forEach(t=>t.done=true);if(r.result==='gold')ST.gold++;else ST.medal++;
+ ST.phase='home';const finished=nextIdx()<0;ST.phase=finished||!ST.autoNext?'home':'next';ST.nextIn=20000;ST.paused=false;
+ $('banner').hidden=true;renderTV();changed();
+ await party(r.result,r);
+ const u1=unlocked();if(u1>u0&&!finished){const w=ST.rewards[u1-1];banner('🎉','Reward unlocked: '+w.replace(EMO,''),7000);sfx('chime');say('Reward unlocked! '+w,300);await new Promise(z=>setTimeout(z,4000))}
+ if(finished){await party('finale',r)}
+ renderTV();changed();
+ if(!finished&&ST.phase==='next'){const n=ST.rooms[nextIdx()];say(`Next up, the ${n.name}! Starting in 20 seconds.`)}
+}
+function resetAll(){ST.rooms.forEach(r=>{r.status='todo';r.result=null;r.tasks.forEach(t=>{t.done=false;t.starred=false;t.who=[]})});ST.score={};ST.stars=0;ST.gold=0;ST.medal=0;ST.phase='home';ST.cur=-1;ST.paused=false;renderTV();changed()}
+function applyCfg(c){
+ const old=ST.rooms;ST.rooms=c.rooms.map(n=>{const o=old.find(x=>x.name===n.name);const tasks=parseTasks(n.tasks).map(t=>{const ot=o&&o.tasks.find(x=>x.t===t.t);return{...t,done:ot?ot.done:false,starred:ot?ot.starred:false,who:ot&&ot.who?ot.who:[]}});
+  return{name:n.name||'Room',emoji:n.emoji||'✨',min:Math.max(1,Math.min(60,+n.min||10)),on:n.on!==false,tasks,status:o?o.status:'todo',result:o?o.result:null}});
+ if(ST.phase==='room'){const cur=old[ST.cur];const ni=cur?ST.rooms.findIndex(x=>x.name===cur.name):-1;if(ni<0){ST.phase='home';ST.cur=-1}else ST.cur=ni}
+ if(typeof c.prize==='string')ST.prize=c.prize.slice(0,80);
+ if(typeof c.rewards==='string')ST.rewards=c.rewards.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6);nudgeBag=[];
+ if(typeof c.people==='string'){const ps=c.people.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5);if(ps.length)ST.people=ps}
+ if(c.nudgeEvery)ST.nudgeEvery=Math.max(1,Math.min(5,+c.nudgeEvery));
+ if(typeof c.autoNext==='boolean')ST.autoNext=c.autoNext;
+ ST.cfgV++;if(ST.phase==='room')planCues();renderTV();changed()}
+
+function cmd(m){
+ switch(m.cmd){
+  case 'hello':break;
+  case 'start':if(ST.rooms[m.r])startRoom(m.r);break;
+  case 'next':{const n=nextIdx();if(n>=0)startRoom(n);break}
+  case 'task':toggleTask(m.r,m.t);break;
+  case 'who':toggleWho(m.r,m.t,m.p);break;
+  case 'done':completeRoom();break;
+  case 'pause':if(ST.phase==='room'){ST.paused=true;updateClock();say('Paused')}else if(ST.phase==='next'){ST.phase='home';renderTV()}break;
+  case 'resume':if(ST.phase==='room'){ST.paused=false;updateClock();sfx('ding');say("Let's go, elves!",800)}break;
+  case 'add':if(ST.phase==='room'){const was=ST.left;ST.left+=m.ms||120000;ST.total=Math.max(ST.total,ST.left);updateClock();if(was<0&&ST.left>0)planCues();header()}break;
+  case 'home':if(ST.phase==='room'){const r=ST.rooms[ST.cur];if(r.status==='active')r.status='todo'}ST.phase='home';ST.cur=-1;renderTV();break;
+  case 'reset':resetAll();break;
+  case 'wake':wakeSet(!!m.on);break;
+  case 'sound':ST.sound=!!m.on;if(ST.sound){A();sfx('chime')}break;
+  case 'voice':ST.voice=!!m.on;if(ST.voice)say('Voice on');else try{speechSynthesis.cancel()}catch(e){}break;
+  case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
+  case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
+  case 'test':if(m.kind==='tiny')tinyReward(null);else party('test');break;
+  case 'cfg':applyCfg(m);break;
+ }
+ changed();
+}
+function changed(){updateCtl();broadcast();save();if(localRemote)localRemote.update(pub())}
+
+/* ---------- wake lock ---------- */
+let wl=null;
+async function wakeSet(on){ST.wake=on;
+ if(on){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else ST.wake=false}catch(e){ST.wake=false}}
+ else{try{if(wl)await wl.release()}catch(e){}wl=null}
+ header();changed()}
+document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilityState==='visible'&&!wl)wakeSet(true)});
+
+/* ---------- networking: TV side ---------- */
+const outs=new Set();
+const pub=()=>({type:'state',people:ST.people||[],score:ST.score||{},rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+ rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
+function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
+let CODE='';
+function newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+let peer=null,peerOk=false;
+function tvNet(){
+ try{const bc=new BroadcastChannel('cleanfun');const o={send:m=>bc.postMessage(m)};outs.add(o);bc.onmessage=e=>{if(e.data&&e.data.cmd)cmd(e.data)}}catch(e){}
+ if(navigator.presentation&&navigator.presentation.receiver){navigator.presentation.receiver.connectionList.then(l=>{const add=c=>{const o={send:m=>c.send(JSON.stringify(m))};outs.add(o);c.onmessage=e=>{try{cmd(JSON.parse(e.data))}catch(x){}};c.onclose=()=>outs.delete(o)};l.connections.forEach(add);l.onconnectionavailable=e=>add(e.connection)})}
+ CODE=localStorage.getItem('cleanfun-code')||newCode();localStorage.setItem('cleanfun-code',CODE);
+ startPeer();
+}
+function startPeer(){
+ if(!window.Peer){pairState('Phone remote needs internet (PeerJS did not load).');return}
+ try{peer=new Peer('cleanfun-'+CODE)}catch(e){pairState('Phone remote unavailable.');return}
+ peer.on('open',()=>{peerOk=true;pairState('Ready. Waiting for a phone…');renderPairInfo()});
+ peer.on('connection',c=>{const o={send:m=>c.send(m)};c.on('open',()=>{outs.add(o);pairState('📱 Phone connected!');c.send(pub())});c.on('data',m=>{if(m&&m.cmd)cmd(m)});c.on('close',()=>outs.delete(o));c.on('error',()=>outs.delete(o))});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){CODE=newCode();localStorage.setItem('cleanfun-code',CODE);try{peer.destroy()}catch(x){}setTimeout(startPeer,500)}else pairState('Remote connection problem: '+e.type)});
+ peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
+}
+function pairState(t){const el=$('pairState');if(el)el.textContent=t}
+function remoteUrl(){return BASE+'?remote='+CODE}
+function renderPairInfo(){$('pairCode').textContent=CODE;$('pairUrl').textContent=remoteUrl();
+ const q=$('qr');if(window.qrcode){try{const g=qrcode(0,'M');g.addData(remoteUrl());g.make();q.innerHTML=g.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){q.textContent='QR unavailable'}}else q.textContent='QR unavailable'}
+
+/* ---------- TV boot ---------- */
+let localRemote=null;
+function bootTV(){
+ document.body.classList.add('tvmode');$('tv').hidden=false;load();addEventListener('resize',fit);fit();renderTV();
+ const unlock=()=>{A();$('soundTip').hidden=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
+ $('soundTip').onclick=e=>{e.stopPropagation();unlock();sfx('chime')};
+ addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('button')&&$('pair').hidden)showCtl()},true);
+ addEventListener('keydown',e=>{unlock();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
+ $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;showCtl();
+  if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
+  else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup()};
+ $('pairClose').onclick=()=>$('pair').hidden=true;
+ $('wakeBtn').onclick=()=>cmd({cmd:'wake',on:!ST.wake});
+ setInterval(tick,250);
+ addEventListener('load',()=>{tvNet();renderPairInfo()});
+ if(document.readyState==='complete'){tvNet();renderPairInfo()}
+}
+function openSetup(){$('setup').hidden=false;localRemote=Remote($('rm'),m=>cmd(m),true);localRemote.update(pub());$('ctl').hidden=true}
+function closeSetup(){$('setup').hidden=true;localRemote=null}
+
+/* ================= REMOTE UI (phone, or overlay on TV device) ================= */
+function Remote(root,send,overlay){
+ let S=null,liveKey='',cfgV=-1,editing=false;
+ root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">⬅ Back to the TV screen</button></div>':''}
+  <div class="rmHead"><h2>🎄 Clean Fun remote</h2><span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div id="rLive"></div><div id="rSet"></div>`;
+ if(overlay)root.querySelector('#rClose').onclick=closeSetup;
+ const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='start')send({cmd:'start',r:+v});else if(a==='who'){const[r,t,k]=v.split(',');send({cmd:'who',r:+r,t:+t,p:S.people[+k]})}
+  else if(a==='task'){const[r,t]=v.split(',');send({cmd:'task',r:+r,t:+t})}
+  else if(a==='pause')send({cmd:S.paused?'resume':'pause'});else if(a==='add')send({cmd:'add',ms:+v*60000});
+  else if(a==='done')send({cmd:'done'});else if(a==='home')send({cmd:'home'});else if(a==='next')send({cmd:'next'});else if(a==='hold')send({cmd:'pause'});
+  else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
+  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});
+  else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
+  else if(a==='sayq')send({cmd:'say',text:b.textContent});
+  else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
+  else if(a==='phonewake')phoneWake(b);
+  else if(a==='save')saveCfg();else if(a==='addroom'){collect();draft.push({name:'New room',emoji:'✨',min:10,on:true,tasks:'✨ Tidy up'});drawSet(true)}
+  else if(a==='del'){collect();draft.splice(+v,1);drawSet(true)}else if(a==='mins'){collect();const[i,d]=v.split(',');draft[+i].min=Math.max(1,Math.min(60,draft[+i].min+ +d));drawSet(true)}
+  else if(a==='defaults'){if(confirm('Put back the default rooms?')){draft=DEFAULT_ROOMS.map(r=>({...r}));drawSet(true)}}
+ });
+ let draft=[];
+ function collect(){set.querySelectorAll('.redit').forEach((el,i)=>{const d=draft[i];if(!d)return;d.emoji=el.querySelector('.fe').value.trim()||'✨';d.name=el.querySelector('.fn').value.trim()||'Room';d.on=el.querySelector('.fo').checked;d.tasks=el.querySelector('.ft').value})}
+ function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
+ function drawSet(keepOpen){
+  const open=keepOpen||(set.querySelector('details')||{}).open;
+  set.innerHTML=`<details ${open?'open':''}><summary>⚙️ Rooms, times and prize</summary>
+   <h3>🎁 Prize shown on the TV</h3><input class="rin" id="rPrize" maxlength="80" value="${esc(S.prize||'')}">
+   <h3>👧 Who is cleaning (comma separated)</h3><input class="rin" id="rPeople" value="${esc((S.people||[]).join(', '))}">
+   <h3>🎁 Reward activities (unlock as rooms get done)</h3><div class="small">One per line.</div><textarea class="rta" id="rRew">${esc((S.rewards||[]).join('\n'))}</textarea>
+   <h3>🏠 Rooms</h3><div class="small">One job per line. Start a line with an emoji if you like.</div>
+   ${draft.map((r,i)=>`<div class="redit"><div class="top"><input class="rin fe" value="${esc(r.emoji)}" maxlength="4"><input class="rin fn" value="${esc(r.name)}" maxlength="30"><label class="chk"><input type="checkbox" class="fo" ${r.on?'checked':''}>On</label></div>
+     <div class="mins"><button class="rb" data-a="mins" data-v="${i},-1">−</button><b>${r.min} min</b><button class="rb" data-a="mins" data-v="${i},1">+</button><span style="flex:1"></span><button class="rb off" style="width:auto;padding:0 14px" data-a="del" data-v="${i}">Delete</button></div>
+     <textarea class="rta ft">${esc(r.tasks)}</textarea></div>`).join('')}
+   <div class="rg"><button class="rb" data-a="addroom">➕ Add room</button><button class="rb off" data-a="defaults">Default rooms</button></div>
+   <h3>📣 Reminders</h3><div class="mins"><span>Every</span><select class="rin" id="rNudge" style="width:auto">${[1,2,3,4,5].map(n=>`<option ${n===(S.nudgeEvery||2)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rAuto" ${S.autoNext?'checked':''}>Start the next room by itself after 20 seconds</label>
+   <div style="margin-top:14px"><button class="rb go" data-a="save">💾 Save changes</button></div>
+   <h3>🔄 New day</h3><button class="rb off" data-a="reset">Start a new clean-up (clear ticks and stars)</button>
+  </details>`;
+  set.querySelector('details').addEventListener('toggle',e=>{if(e.target.open)editing=true});
+  set.addEventListener('input',()=>editing=true,{once:true});
+ }
+ function drawLive(){
+  const s=S;let h='';
+  if(s.phase==='room'){const r=s.rooms[s.cur];
+   h+=`<div class="rcard"><div class="rnow"><span class="e">${esc(r.emoji)}</span><span class="n">${esc(r.name)}<br><span class="small">${s.paused?'⏸ Paused':s.left<0?'Over time: finish for a medal 🏅':'Beat the clock for fireworks 🎆'}</span></span><span class="rtime ${s.left<0?'over':''}" id="rTime">${fmt(s.left)}</span></div></div>
+   <div class="rg"><button class="rb ${s.paused?'go':''}" data-a="pause">${s.paused?'▶ Resume':'⏸ Pause'}</button><button class="rb ok" data-a="done">✅ Room done!</button>
+   <button class="rb" data-a="add" data-v="2">+2 min</button><button class="rb" data-a="add" data-v="-1">−1 min</button></div>
+   <h3>Tick who cleaned each job ⭐</h3>
+   ${r.tasks.map((t,i)=>`<button class="rb rtask ${t.done?'d':''}" data-a="task" data-v="${s.cur},${i}"><span class="e">${esc(t.e)}</span><span class="l">${esc(t.t)}</span><span class="c">${t.done?'✓':''}</span></button><div class="rwho">${s.people.map((n,k)=>{const c=PCOL[k%PCOL.length],on=t.who.includes(n);return `<button data-a="who" data-v="${s.cur},${i},${k}" class="${on?'on':''}" style="color:${c};${on?'background:'+c:''}">${on?'✓ ':''}${esc(n)}</button>`}).join('')}</div>`).join('')}
+   <div style="margin-top:8px"><button class="rb off" data-a="home">🏠 Back to all rooms</button></div>`}
+  else{const nx=s.rooms.findIndex(r=>r.on&&r.status!=='done');
+   if(s.phase==='next'&&nx>=0)h+=`<div class="rcard"><b>Next: ${esc(s.rooms[nx].emoji)} ${esc(s.rooms[nx].name)}</b> starts in <b id="rNext">${Math.ceil(s.nextIn/1000)}</b>s<div class="rg" style="margin-top:8px"><button class="rb go" data-a="next">▶ Start now</button><button class="rb" data-a="hold">✋ Wait</button></div></div>`;
+   else if(nx>=0)h+=`<button class="rb go" data-a="next">▶ Start ${esc(s.rooms[nx].emoji)} ${esc(s.rooms[nx].name)} (${s.rooms[nx].min} min)</button>`;
+   else h+=`<div class="rcard"><b>🎉 All rooms done!</b></div>`;
+   if(s.rewards.length)h+=`<div class="rcard small" style="font-size:16px">${s.rewards.map((w,i)=>(i<s.unlocked?'🎉 ':'🔒 ')+esc(w)).join('<br>')}</div>`;
+   h+=`<h3>Or pick a room</h3>`+s.rooms.map((r,i)=>r.on?`<button class="rb rroom" data-a="start" data-v="${i}"><span class="e">${esc(r.emoji)}</span><span class="l">${esc(r.name)}<br><span class="small">${r.min} min · ${r.tasks.filter(t=>t.done).length}/${r.tasks.length} jobs</span></span><span>${r.result==='gold'?'🏆':r.result==='late'?'🏅':''}</span></button>`:'').join('')}
+  h+=`<div class="ledger">${s.people.map((n,k)=>`<span style="background:${PCOL[k%PCOL.length]}">${esc(n)} ⭐ ${s.score[n]||0}</span>`).join('')}</div>`;
+  h+=`<h3>⭐ ${s.stars} stars · 🏆 ${s.gold} · 🏅 ${s.medal}</h3>
+   <div class="rg"><button class="rb ${s.wake?'on':'off'}" data-a="wake">☀️ TV screen on: ${s.wake?'ON':'OFF'}</button>${overlay?'':`<button class="rb ${phoneWl?'on':'off'}" data-a="phonewake">📱 Phone screen on: ${phoneWl?'ON':'OFF'}</button>`}
+   <button class="rb ${s.sound?'on':'off'}" data-a="sound">🔊 Sounds: ${s.sound?'ON':'OFF'}</button><button class="rb ${s.voice?'on':'off'}" data-a="voice">🗣️ Voice: ${s.voice?'ON':'OFF'}</button></div>
+   ${s.wakeOk===false?'<div class="small">This TV browser cannot keep the screen on by itself.</div>':''}
+   <h3>📣 Say something on the TV</h3>
+   <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
+   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button></div>
+   <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>`;
+  const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
+  live.innerHTML=yl(h);const si=root.querySelector('#rSay');si.value=sayVal;if(hadFocus)si.focus();
+  si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
+ }
+ return{update(s){S=s;
+   const k=JSON.stringify([s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
+   if(k!==liveKey){liveKey=k;drawLive()}else{const t=root.querySelector('#rTime');if(t){t.textContent=fmt(s.left);t.classList.toggle('over',s.left<0)}const n=root.querySelector('#rNext');if(n)n.textContent=Math.ceil(s.nextIn/1000)}
+   if(s.cfgV!==cfgV&&!editing){cfgV=s.cfgV;draft=s.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,tasks:r.tasks.map(t=>t.e+' '+t.t).join('\n')}));drawSet(false)}},
+  conn(t,cls){const c=root.querySelector('#rConn');c.textContent=t;c.className='conn '+(cls||'')},
+  redraw(){liveKey=''}};
+}
+let phoneWl=null;
+async function phoneWake(){if(phoneWl){try{await phoneWl.release()}catch(e){}phoneWl=null}else{try{phoneWl=await navigator.wakeLock.request('screen');phoneWl.addEventListener('release',()=>{phoneWl=null;R&&R.redraw()})}catch(e){alert('This phone browser cannot keep the screen on.')}}R.redraw();if(lastState)R.update(lastState)}
+document.addEventListener('visibilitychange',async()=>{if(IS_REMOTE&&document.visibilityState==='visible'&&phoneWantWake&&!phoneWl){try{phoneWl=await navigator.wakeLock.request('screen')}catch(e){}}});
+let phoneWantWake=false,R=null,lastState=null;
+
+/* ---------- networking: phone side ---------- */
+function bootRemote(){
+ $('setup').hidden=false;const code=(P.get('remote')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!code){$('rm').innerHTML=`<div class="rmHead"><h2>🎄 Clean Fun remote</h2></div><div class="rcard"><b>Type the code shown on the TV</b><div class="rg" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px"><input class="rin" id="cIn" maxlength="6" style="font-size:28px;letter-spacing:.15em;text-transform:uppercase" autocomplete="off"><button class="rb go" style="width:auto;padding:0 18px" id="cGo">Connect</button></div><div class="small" style="margin-top:8px">On the TV: tap the screen, then 📱 Phone remote.</div></div>`;
+  $('cGo').onclick=()=>{const v=$('cIn').value.trim().toUpperCase();if(v)location.search='?remote='+encodeURIComponent(v)};return}
+ const sends=[];const send=m=>{let ok=false;for(const s of sends){try{s(m);ok=true}catch(e){}}if(!ok)R.conn('Not connected','bad')};
+ R=Remote($('rm'),send,false);
+ const onState=s=>{if(s&&s.type==='state'){lastState=s;R.update(s)}};
+ try{const bc=new BroadcastChannel('cleanfun');bc.onmessage=e=>{onState(e.data);R.conn('Connected ✓','ok')};sends.push(m=>bc.postMessage(m));bc.postMessage({cmd:'hello'})}catch(e){}
+ let conn=null,peer=null,tries=0;
+ const connect=()=>{
+  if(!window.Peer){R.conn('No internet for remote','bad');return}
+  if(!peer||peer.destroyed){peer=new Peer();peer.on('open',connect2);peer.on('error',e=>{R.conn(e.type==='peer-unavailable'?'TV not found. Check the code':'Connection problem','bad');retry()});peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}else connect2()};
+ const connect2=()=>{conn=peer.connect('cleanfun-'+code,{reliable:true});
+  conn.on('open',()=>{tries=0;R.conn('Connected ✓','ok');conn.send({cmd:'hello'})});
+  conn.on('data',onState);conn.on('close',()=>{R.conn('Reconnecting…','bad');retry()});conn.on('error',()=>retry())};
+ let rt=null;const retry=()=>{clearTimeout(rt);rt=setTimeout(connect,Math.min(10000,1000*(++tries)))};
+ sends.push(m=>{if(conn&&conn.open)conn.send(m);else throw 0});
+ const go=()=>{connect();if(window.PresentationRequest)addCast()};
+ if(document.readyState==='complete')go();else addEventListener('load',go);
+ function addCast(){const b=document.createElement('button');b.className='rb off';b.style.marginTop='18px';b.textContent='📺 Cast the TV screen (Chrome, experimental)';$('rm').appendChild(b);
+  b.onclick=()=>{try{const req=new PresentationRequest([BASE+'?tv=1']);req.start().then(c=>{c.onmessage=e=>{try{onState(JSON.parse(e.data))}catch(x){}};c.onconnect=()=>c.send(JSON.stringify({cmd:'hello'}));sends.push(m=>{if(c.state==='connected')c.send(JSON.stringify(m));else throw 0});R.conn('Casting ✓','ok')}).catch(e=>alert('Cast did not start: '+(e.message||e.name)))}catch(e){alert('Casting is not supported in this browser.')}}}
+}
+
+if(IS_REMOTE)bootRemote();else bootTV();
+</script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async onload="window.dispatchEvent(new Event('peerjs'))"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" async></script>
+</body>
+</html>
