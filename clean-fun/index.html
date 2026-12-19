@@ -19,10 +19,10 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 /* ================= TV ================= */
 #tv{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;display:flex;flex-direction:column;color:var(--on);font:24px/1.35 Nunito,system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#14807e,var(--bg) 60%)}
 #tv h1,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
-#tv header{display:flex;align-items:center;gap:14px;height:96px;padding:0 44px;flex:none}
+#tv header{display:flex;align-items:center;gap:10px;height:96px;padding:0 44px;flex:none}
 #tv header h1{font-size:44px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{font:800 30px "Baloo 2",sans-serif;background:rgba(255,255,255,.16);border-radius:16px;padding:6px 18px;white-space:nowrap}
-.tvb{font:800 26px "Baloo 2",sans-serif;border:0;border-radius:18px;min-height:56px;padding:6px 22px;color:var(--ink);background:var(--paper);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.pill{font:800 27px "Baloo 2",sans-serif;background:rgba(255,255,255,.16);border-radius:16px;padding:6px 14px;white-space:nowrap}
+.tvb{font:800 24px "Baloo 2",sans-serif;border:0;border-radius:18px;min-height:56px;padding:6px 22px;color:var(--ink);background:var(--paper);box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .tvb.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
 .tvb.on{background:#fff;color:var(--ink)}
 .tvb:active{transform:translateY(3px)}
@@ -190,6 +190,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <span class="pill" id="pTroph">🏆 0</span>
     <span class="pill" id="pHouse">⏱ 0 min</span>
     <button class="tvb ghost" id="wakeBtn">Keep screen on</button>
+    <button class="tvb ghost" id="fsBtn">⛶ Full screen</button>
   </header>
   <main id="app"></main>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
@@ -204,6 +205,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <button class="tvb" data-c="home">🏠 Rooms</button>
     <button class="tvb" data-c="setup">⚙️ Controls</button>
     <button class="tvb" data-c="pair">📱 Phone remote</button>
+    <button class="tvb" data-c="fs">⛶ Full screen</button>
   </div>
   <div id="pair" hidden><div class="panel">
     <div id="qr">…</div>
@@ -589,16 +591,21 @@ function bootTV(){
  const unlock=()=>{A();$('soundTip').hidden=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
  $('soundTip').onclick=e=>{e.stopPropagation();unlock();sfx('chime')};
  addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('button')&&$('pair').hidden)showCtl()},true);
- addEventListener('keydown',e=>{unlock();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
+ addEventListener('keydown',e=>{unlock();if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
  $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;showCtl();
   if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
-  else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup()};
+  else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup();else if(c==='fs')toggleFS()};
  $('pairClose').onclick=()=>$('pair').hidden=true;
  $('wakeBtn').onclick=()=>cmd({cmd:'wake',on:!ST.wake});
+ $('fsBtn').onclick=toggleFS;
+ document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=document.fullscreenElement?'⛶ Exit full screen':'⛶ Full screen'});
  setInterval(tick,250);
  addEventListener('load',()=>{tvNet();renderPairInfo()});
  if(document.readyState==='complete'){tvNet();renderPairInfo()}
 }
+function toggleFS(){try{const d=document,el=d.documentElement;
+ if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+ else{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}}
 function openSetup(){$('setup').hidden=false;localRemote=Remote($('rm'),m=>cmd(m),true);localRemote.update(pub());$('ctl').hidden=true}
 function closeSetup(){$('setup').hidden=true;localRemote=null}
 
@@ -606,7 +613,7 @@ function closeSetup(){$('setup').hidden=true;localRemote=null}
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
  root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">⬅ Back to the TV screen</button></div>':''}
-  <div class="rmHead"><h2>🎄 Clean Fun remote</h2><span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div class="rmHead"><h2>🎄 Clean Fun remote</h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
   <div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
  const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
@@ -621,6 +628,7 @@ function Remote(root,send,overlay){
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
   else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
   else if(a==='phonewake')phoneWake(b);
+  else if(a==='fs')toggleFS();
   else if(a==='save')saveCfg();else if(a==='addroom'){collect();draft.push({name:'New room',emoji:'✨',min:10,on:true,tasks:'✨ Tidy up'});drawSet(true)}
   else if(a==='del'){collect();draft.splice(+v,1);drawSet(true)}else if(a==='mins'){collect();const[i,d]=v.split(',');draft[+i].min=Math.max(1,Math.min(60,draft[+i].min+ +d));drawSet(true)}
   else if(a==='defaults'){if(confirm('Put back the default rooms?')){draft=DEFAULT_ROOMS.map(r=>({...r}));drawSet(true)}}
