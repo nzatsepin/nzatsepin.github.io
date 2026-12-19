@@ -125,6 +125,14 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 @keyframes floatup{from{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-30px) scale(1.15);opacity:1}to{transform:translate(-50%,-150px) scale(1);opacity:0}}
 @keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
 
+/* dim between events */
+#tv{transition:background .8s}
+#tv.dim{background:#04201f}
+#tv.dim .tasks,#tv.dim .rbar,#tv.dim .clock .remo,#tv.dim .clock .rsub,#tv.dim .clock .rname{opacity:.18;transition:opacity .8s}
+#tv.dim .clock{background:#1d2b2b;box-shadow:none;transition:background .8s}
+#tv.dim .clock .ring text{fill:#9fb}
+#tv.dim header .tvb{opacity:.3}
+.tasks,.rbar,.clock .remo,.clock .rsub,.clock .rname{transition:opacity .5s}
 /* grumpy storm cloud */
 #grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#3a3f55,#0d0f1a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:shake .18s infinite alternate}
 #grump[hidden]{display:none}
@@ -324,6 +332,7 @@ const NUDGES=[
  ['🔎','Look around. What is left to tidy?'],
  ['⭐','Every job you finish wins a star!']
 ];
+const MOTIVE=[['💕','Help Mummy, little elves! She needs you!'],['🎅','Make Daddy proud and happy!'],['⭐','Every job you do earns a star!'],['🎉','Stars mean playtime and fun!'],['🧝','Mummy\'s best little elves are tidying!'],['❤️','Daddy will be SO happy when he sees this!'],['🏆','Beat the clock for fireworks and bunnies!'],['🎁','More stars, more playtime!'],['🤗','Helping Mummy makes everyone happy!'],['🌟','Who will be the Super Elf today?'],['🙌','Tick a job and win a star right now!']];
 const CHEERS=['Yay!','Super!','Wow!','Great job!','Elf power!','Brilliant!','Sparkly!','Woohoo!'];
 const speakable=s=>s.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu,'').replace(/\s+/g,' ').trim();
 
@@ -353,12 +362,13 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],mig:6,grumpy:true,grumpyMin:3,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],mig:7,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:1,nextIn:0,cfgV:1};
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}
  if((ST.mig||0)<2){const k=ST.rooms.find(r=>/kitchen/i.test(r.name));if(k){const tw=k.tasks.find(t=>t.t==='Table wiped');if(tw)tw.t='Wipe all tables';
   const def=mkRoom(DEFAULT_ROOMS.find(r=>/kitchen/i.test(r.name))).tasks;def.forEach((d,i)=>{if(!k.tasks.some(t=>t.t===d.t)){k.tasks.splice(Math.min(i,k.tasks.length),0,d);if(k.status==='done'){k.status='todo';k.result=null}}})}ST.mig=2}
  if((ST.mig||0)<6){DEFAULT_ROOMS.forEach((d,i)=>{if(!ST.rooms.some(x=>x.name===d.name)){const at=Math.min(i,ST.rooms.length);ST.rooms.splice(at,0,mkRoom(d));if(ST.phase==='room'&&ST.cur>=at)ST.cur++}})}
  if((ST.mig||0)<6){ST.rooms.forEach(k=>{const d=DEFAULT_ROOMS.find(x=>x.name===k.name);if(!d)return;mkRoom(d).tasks.forEach((t,i)=>{if(!k.tasks.some(x=>x.t===t.t))k.tasks.splice(Math.min(i,k.tasks.length),0,t)})});ST.mig=6}
+ if((ST.mig||0)<7){ST.grumpyMin=1;ST.nudgeEvery=1;ST.dim=true;ST.mig=7}
  if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 const onRooms=()=>ST.rooms.map((r,i)=>[r,i]).filter(([r])=>r.on);
@@ -460,7 +470,7 @@ function showCtl(){$('ctl').hidden=false;updateCtl();clearTimeout(ctlT);ctlT=set
 /* banners */
 let banT=null;
 function banner(e,t,ms=6000){$('bE').innerHTML=yl(e);$('bT').textContent=t;$('banner').hidden=false;clearTimeout(banT);banT=setTimeout(()=>$('banner').hidden=true,ms)}
-function announce(e,t,snd='ding'){banner(e,t);sfx(snd);say(t,snd==='ding'?900:300)}
+function announce(e,t,snd='ding'){wakeScreen(8000);banner(e,t);sfx(snd);say(t,snd==='ding'?900:300)}
 
 /* ---------- fireworks / confetti / sparkles ---------- */
 const FX={parts:[],rockets:[],raf:0,fw:0,lastLaunch:0};
@@ -514,9 +524,34 @@ const STORM=`<svg viewBox="0 0 300 230" xmlns="http://www.w3.org/2000/svg"><g st
 <path d="M120 142 q30 -18 60 0" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M40 175 l-6 16 M75 180 l-6 16 M235 180 l-6 16 M262 172 l-6 16" stroke="#7fb3ff" stroke-width="5" stroke-linecap="round"/></svg>`;
 function thunder(){if(!ST.sound||!A())return;const t=ac.currentTime+.01;noise(t,1.4,1.1,120);noise(t+.05,.6,.6,400);const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+1);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)}
-let grumpT=null;
-function grumpy(){const g=$('grump');g.querySelector('.gc').innerHTML=STORM;g.hidden=false;thunder();say("Uh oh! The grumpy cloud says: elves who don't help won't get to play with the others!",300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,2200)}
-let idleMs=0;
+const GOBLIN=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round">
+<path d="M70 120 L10 80 L60 150 Z M230 120 L290 80 L240 150 Z" fill="#8e6cc9"/><ellipse cx="150" cy="150" rx="95" ry="85" fill="#9d7ae0"/>
+<path d="M95 225 q55 30 110 0 l-10 30 h-90 z" fill="#5a3f8f"/></g>
+<path d="M95 112 l45 18 M205 112 l-45 18" stroke="#111" stroke-width="10" stroke-linecap="round"/>
+<circle cx="120" cy="142" r="13" fill="#ffd166" stroke="#111" stroke-width="4"/><circle cx="180" cy="142" r="13" fill="#ffd166" stroke="#111" stroke-width="4"/><circle cx="122" cy="145" r="5" fill="#111"/><circle cx="178" cy="145" r="5" fill="#111"/>
+<path d="M110 195 q40 -28 80 0" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M125 186 l6 12 l7 -14 M165 184 l7 14 l6 -12" fill="#fff" stroke="#111" stroke-width="3"/></svg>`;
+const DUST=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g fill="#8a8a8a" stroke="#333" stroke-width="5">
+${Array.from({length:22},(_,i)=>{const a=i/22*6.283,x=150+Math.cos(a)*100,y=135+Math.sin(a)*90;return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${24+(i%3)*6}"/>`}).join('')}
+<circle cx="150" cy="135" r="98" stroke="none"/></g>
+<path d="M100 105 l40 14 M200 105 l-40 14" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+<circle cx="122" cy="132" r="14" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="178" cy="132" r="14" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="124" cy="135" r="6" fill="#111"/><circle cx="176" cy="135" r="6" fill="#111"/>
+<path d="M115 180 q35 -25 70 0" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M60 230 q10 -20 25 0 M215 230 q10 -20 25 0" stroke="#555" stroke-width="6" fill="none"/></svg>`;
+const SOCK=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round">
+<path d="M110 20 h90 v150 q0 70 -70 70 h-50 q-45 0 -45 -40 q0 -40 45 -40 h30 z" fill="#ff7b54"/>
+<path d="M110 20 h90 v30 h-90 z" fill="#fff"/><path d="M110 90 h90 M110 130 h90" stroke="#ffd166" stroke-width="12"/></g>
+<path d="M125 70 l25 10 M185 70 l-25 10" stroke="#111" stroke-width="8" stroke-linecap="round"/>
+<circle cx="138" cy="95" r="10" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="172" cy="95" r="10" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="139" cy="97" r="4.5" fill="#111"/><circle cx="171" cy="97" r="4.5" fill="#111"/>
+<path d="M135 130 q20 -14 40 0" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+const MONSTERS=[[STORM,"Elves who don't help<br>won't get to play!","Uh oh! The grumpy cloud says: elves who don't help won't get to play with the others!"],
+ [GOBLIN,"The Grumble Goblin takes<br>playtime from lazy elves!","Watch out! The Grumble Goblin takes playtime away from elves who don't help!"],
+ [DUST,"The Dust Monster loves<br>messy rooms! Tidy fast!","Oh no! The Dust Monster loves messy rooms. Tidy up fast and chase it away!"],
+ [SOCK,"The Stinky Sock Monster<br>is watching! Get tidying!","The Stinky Sock Monster is watching! Get tidying, little elves!"]];
+let grumpT=null,lastMon=-1;
+function grumpy(k){const g=$('grump');if(k==null){do{k=Math.floor(Math.random()*MONSTERS.length)}while(k===lastMon&&MONSTERS.length>1)}lastMon=k;const M=MONSTERS[k];g.querySelector('.gc').innerHTML=M[0];g.querySelector('.gt').innerHTML=M[1];g.hidden=false;wakeScreen(6000);thunder();say(M[2],300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,2200)}
+let idleMs=0,evMs=0,evNext=40000;const jitter=()=>((ST.nudgeEvery||1)*60000)*(0.5+Math.random()*0.8);
+let dimUntil=0;function wakeScreen(ms){dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
+function randomEvent(){if(Math.random()<.35&&ST.grumpy!==false)grumpy();else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
 let partyUntil=0;
 function party(kind,room){
  const box=$('party'),m=$('pmsg');box.hidden=false;
@@ -537,7 +572,7 @@ function party(kind,room){
  partyUntil=Date.now()+ms;
  return new Promise(res=>setTimeout(()=>{box.hidden=true;$('bunnies').innerHTML='';res()},ms));
 }
-function tinyReward(el,who){
+function tinyReward(el,who){wakeScreen(7000);
  sfx('chime');const tv=$('tv').getBoundingClientRect();let x=800,y=450;
  if(el){const b=el.getBoundingClientRect();x=(b.left+b.width/2-tv.left)/scale;y=(b.top+b.height/2-tv.top)/scale}
  burst(x,y,30,['#ffd166','#ff5d8f','#fff','#06d6a0'],7,55,true);
@@ -551,7 +586,7 @@ function planCues(){const tot=ST.total/1000;cues=[];
  const fixed=[];if(tot>=360)fixed.push([Math.round(tot/2),'⏳',`Halfway! ${Math.round(tot/120)} minutes left!`]);
  if(tot>180)fixed.push([120,'⏰','Two minutes left!']);if(tot>90)fixed.push([60,'⏰','One minute left! Super speedy now!']);
  fixed.forEach(f=>cues.push({at:f[0],e:f[1],t:f[2]}));
- const every=(ST.nudgeEvery||2)*60;for(let t=tot-every;t>15;t-=every){if(fixed.some(f=>Math.abs(f[0]-t)<35))continue;cues.push({at:t,nudge:true})}
+ const every=120;
  for(let s=10;s>=1;s--)cues.push({at:s,tick:true});
  cues.push({at:0,up:true});
  for(let k=1;k<=10;k++)cues.push({at:-k*every,over:true});
@@ -569,14 +604,15 @@ function runCues(prev,now){for(const c of cues){const at=c.at*1000;if(prev>at&&n
 let lastT=Date.now(),lastSend=0,lastSave=0;
 function tick(){
  const now=Date.now(),dt=Math.min(2000,now-lastT);lastT=now;
- if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||3)*60000){idleMs=0;grumpy()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
+ if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;grumpy()}}if(PK===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
    if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
  if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
+ {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden;$('tv').classList.toggle('dim',on)}
  if(now-lastSend>1000){broadcast();lastSend=now}
  if(now-lastSave>4000){save();lastSave=now}
 }
 
-function startRoom(i){const r=ST.rooms[i];if(!r)return;idleMs=0;
+function startRoom(i){const r=ST.rooms[i];if(!r)return;idleMs=0;evMs=0;evNext=jitter();wakeScreen(12000);
  ST.phase='room';ST.cur=i;ST.total=r.min*60000;ST.left=ST.total;ST.paused=false;r.status='active';
  planCues();renderTV();$('banner').hidden=true;
  sfx('jingle');say(`Let's tidy the ${r.name}, little elves! You have ${r.min} minutes. Ready, set, go!`,2300);
@@ -614,7 +650,7 @@ function applyCfg(c){
  if(typeof c.people==='string'){const ps=c.people.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5);if(ps.length)ST.people=ps}
  if(c.nudgeEvery)ST.nudgeEvery=Math.max(1,Math.min(5,+c.nudgeEvery));
  if(typeof c.autoNext==='boolean')ST.autoNext=c.autoNext;
- if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
+ if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(typeof c.dim==='boolean'){ST.dim=c.dim;if(!c.dim)$('tv').classList.remove('dim')}if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
  ST.cfgV++;if(ST.phase==='room')planCues();renderTV();changed()}
 
 function cmd(m){
@@ -636,6 +672,7 @@ function cmd(m){
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
   case 'champ':party('champ');break;
   case 'grumpy':grumpy();break;
+  case 'motive':{const n=pick(MOTIVE);announce(n[0],n[1]);break}
   case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
   case 'test':if(m.kind==='tiny')tinyReward(null);else party('test');break;
   case 'cfg':applyCfg(m);break;
@@ -654,7 +691,7 @@ document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilit
 
 /* ---------- networking: TV side ---------- */
 const outs=new Set();
-const pub=()=>({type:'state',people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+const pub=()=>({type:'state',people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
  rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
 function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
 let CODE='';
@@ -730,7 +767,7 @@ function Remote(root,send,overlay){
   else if(a==='pause')send({cmd:S.paused?'resume':'pause'});else if(a==='add')send({cmd:'add',ms:+v*60000});
   else if(a==='done')send({cmd:'done'});else if(a==='home')send({cmd:'home'});else if(a==='next')send({cmd:'next'});else if(a==='hold')send({cmd:'pause'});
   else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
-  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});
+  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='motive')send({cmd:'motive'});
   else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
   else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
@@ -742,7 +779,7 @@ function Remote(root,send,overlay){
  });
  let draft=[];
  function collect(){set.querySelectorAll('.redit').forEach((el,i)=>{const d=draft[i];if(!d)return;d.emoji=el.querySelector('.fe').value.trim()||'✨';d.name=el.querySelector('.fn').value.trim()||'Room';d.on=el.querySelector('.fo').checked;d.tasks=el.querySelector('.ft').value})}
- function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
+ function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
  function drawSet(keepOpen){
   const open=keepOpen||(set.querySelector('details')||{}).open;
   set.innerHTML=`<details ${open?'open':''}><summary>⚙️ Rooms, times and prize</summary>
@@ -754,10 +791,11 @@ function Remote(root,send,overlay){
      <div class="mins"><button class="rb" data-a="mins" data-v="${i},-1">−</button><b>${r.min} min</b><button class="rb" data-a="mins" data-v="${i},1">+</button><span style="flex:1"></span><button class="rb off" style="width:auto;padding:0 14px" data-a="del" data-v="${i}">Delete</button></div>
      <textarea class="rta ft">${esc(r.tasks)}</textarea></div>`).join('')}
    <div class="rg"><button class="rb" data-a="addroom">➕ Add room</button><button class="rb off" data-a="defaults">Default rooms</button></div>
-   <h3>📣 Reminders</h3><div class="mins"><span>Every</span><select class="rin" id="rNudge" style="width:auto">${[1,2,3,4,5].map(n=>`<option ${n===(S.nudgeEvery||2)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
+   <h3>📣 Reminders and monsters</h3><div class="mins"><span>About every</span><select class="rin" id="rNudge" style="width:auto">${[1,2,3,4,5].map(n=>`<option ${n===(S.nudgeEvery||1)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="rAuto" ${S.autoNext?'checked':''}>Start the next room by itself after 20 seconds</label>
-   <h3>⛈️ Grumpy cloud</h3><label class="chk"><input type="checkbox" id="rGr" ${S.grumpy?'checked':''}>Flash the grumpy cloud when no job is ticked for</label>
-   <div class="mins" style="margin-top:6px"><select class="rin" id="rGrM" style="width:auto">${[1,2,3,4,5,7,10].map(n=>`<option ${n===(S.grumpyMin||3)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
+   <label class="chk" style="margin-top:10px"><input type="checkbox" id="rDim" ${S.dim?'checked':''}>Dim the TV between reminders and rewards</label>
+   <h3>👹 Grumpy monsters</h3><label class="chk"><input type="checkbox" id="rGr" ${S.grumpy?'checked':''}>Show monsters at random, and when no job is ticked for about</label>
+   <div class="mins" style="margin-top:6px"><select class="rin" id="rGrM" style="width:auto">${[1,2,3,4,5,7,10].map(n=>`<option ${n===(S.grumpyMin||1)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
    <div style="margin-top:14px"><button class="rb go" data-a="save">💾 Save changes</button></div>
    <h3>🔄 New day</h3><button class="rb off" data-a="reset">Start a new clean-up (clear ticks and stars)</button>
   </details>`;
@@ -786,7 +824,7 @@ function Remote(root,send,overlay){
    ${s.wakeOk===false?'<div class="small">This TV browser cannot keep the screen on by itself.</div>':''}
    <h3>📣 Say something on the TV</h3>
    <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
-   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">⛈️ Grumpy cloud now</button></div>
+   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button></div>
    <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>
    <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>`;
   const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
