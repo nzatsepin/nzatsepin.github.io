@@ -41,7 +41,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 .pips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pips i{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.14)}
 .pips i.d{background:var(--green)}
-.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;flex:none;align-items:stretch}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:22px;flex:none;align-items:stretch}
 .meter{position:relative;height:96px;border-radius:26px;background:rgba(255,255,255,.16);overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd166,var(--pink));border-radius:26px;transition:width .6s}
 .meter span{position:absolute;inset:0;display:flex;align-items:center;padding:0 30px;font:800 40px "Baloo 2";text-shadow:0 2px 4px rgba(0,0,0,.4)}
@@ -75,6 +75,11 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 .task.d{background:#c9f2d9}
 .task.d .tk{background:var(--green);border-color:var(--green)}
 .task.d .tl{text-decoration:line-through;text-decoration-thickness:4px;opacity:.6}
+.rfoot{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:14px}
+.board{display:flex;gap:12px}
+.board>span{font:800 32px "Baloo 2";color:#fff;border-radius:20px;padding:4px 16px;display:flex;align-items:center;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.board>span.z{background:rgba(0,0,0,.3)!important;box-shadow:none;opacity:.8}
+.board>span.bump{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 .rbar{position:relative;height:70px;border-radius:22px;background:rgba(255,255,255,.16);overflow:hidden}
 .rbar i{position:absolute;inset:0 auto 0 0;background:var(--green);transition:width .5s}
 .rbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 34px "Baloo 2";text-shadow:0 2px 3px rgba(0,0,0,.35)}
@@ -198,7 +203,6 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
 <div id="tv" hidden>
   <header>
     <h1 id="title">🎄 Clean Fun</h1>
-    <span id="pPeople" style="display:flex;gap:10px"></span>
     <span class="pill" id="pStars" hidden>⭐ 0</span>
     <span class="pill" id="pTroph">🏆 0</span>
     <span class="pill" id="pHouse">⏱ 0 min</span>
@@ -261,6 +265,7 @@ const DEFAULT_ROOMS=[
  {name:'Playing room',emoji:'🧸',min:10,on:true,tasks:'🧱 Blocks and Lego in the box\n🧸 Teddies and dolls go home\n📖 Books on the shelf\n👗 Dress-ups put away\n✨ Floor clear'},
  {name:'Kitchen & dining',emoji:'🍽️',min:10,on:true,tasks:'🍽️ Plates and cups to the sink\n🚰 Kitchen sink tidy\n🧽 Table wiped\n🪑 Chairs pushed in\n🧹 Crumbs swept'},
  {name:'Laundry',emoji:'🧺',min:10,on:true,tasks:'🧺 Dirty clothes in the basket\n🧦 Socks matched\n👕 Clothes folded\n🗄️ Clothes put away'},
+ {name:'Entrance',emoji:'🚪',min:10,on:true,tasks:'👜 Bags emptied and put away\n🗑️ Rubbish in the bin\n👟 Shoes on the shoe rack\n🧥 Coats hung up\n🧸 Toys out of the entrance\n✨ Floor clear'},
  {name:'Outside',emoji:'🌳',min:10,on:true,tasks:'🛝 Toys back in the shed\n👟 Shoes lined up\n🚲 Bikes and balls away\n🗑️ Rubbish in the bin'}
 ];
 const mkRoom=r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on!==false,tasks:parseTasks(r.tasks).map(t=>({...t,done:false,starred:false})),status:'todo',result:null});
@@ -310,13 +315,15 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],score:{},wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],mig:1,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 const onRooms=()=>ST.rooms.map((r,i)=>[r,i]).filter(([r])=>r.on);
 const nextIdx=()=>{const x=onRooms().find(([r])=>r.status!=='done');return x?x[1]:-1};
 const PCOL=['#ff5d8f','#9b5de5','#ff9f1c','#00b4d8','#2fbf71'];
 const pcol=n=>PCOL[Math.max(0,(ST.people||[]).indexOf(n))%PCOL.length];
+const sc=n=>ST.rooms.reduce((a,r)=>a+r.tasks.filter(t=>(t.who||[]).includes(n)).length,0);
+const scores=()=>Object.fromEntries((ST.people||[]).map(n=>[n,sc(n)]));
 const unlocked=()=>{const rs=onRooms();if(!rs.length)return 0;const d=rs.filter(([r])=>r.status==='done').length;return Math.floor(d/rs.length*(ST.rewards||[]).length)};
 const houseLeft=()=>onRooms().reduce((s,[r,i])=>s+(r.status==='done'?0:(i===ST.cur&&ST.phase==='room'?Math.max(0,ST.left):r.min*60000)),0);
 
@@ -324,9 +331,10 @@ const houseLeft=()=>onRooms().reduce((s,[r,i])=>s+(r.status==='done'?0:(i===ST.c
 let scale=1;
 function fit(){const tv=$('tv');scale=Math.min(innerWidth/1600,innerHeight/900);tv.style.transform=`translate(-50%,-50%) scale(${scale})`}
 
-function header(){
+let lastSc={};
+function boardHTML(){const now={};const h=(ST.people||[]).map(n=>{const v=sc(n);now[n]=v;const bump=lastSc[n]!==undefined&&v>lastSc[n];return `<span class="${v?'':'z'} ${bump?'bump':''}" style="background:${pcol(n)}">${esc(n)}&nbsp;⭐${v}</span>`}).join('');lastSc=now;return yl(h)}
+function header(){const bd=$('board');if(bd)bd.innerHTML=boardHTML();
  $('pStars').textContent='⭐ '+ST.stars;
- $('pPeople').innerHTML=(ST.people||[]).map(n=>`<span class="pill" style="background:${(ST.score||{})[n]?pcol(n):'rgba(0,0,0,.3)'}">${esc(n)} ⭐${(ST.score||{})[n]||0}</span>`).join('');
  $('pTroph').innerHTML=yl(`🏆 ${ST.gold}${ST.medal?'  🏅 '+ST.medal:''}`);
  $('pHouse').textContent='⏱ '+Math.ceil(houseLeft()/60000)+' min left';
  $('wakeBtn').textContent=ST.wake?'☀️ Screen stays on ✓':'Keep screen on';$('wakeBtn').classList.toggle('on',ST.wake);
@@ -350,6 +358,7 @@ function renderHome(){
    </button>`).join('')}</div>
   <div class="hrow">
    <div class="meter"><i style="width:${rs.length?Math.round(done/rs.length*100):0}%"></i><span>🏠 Sparkle meter: ${done} of ${rs.length} rooms</span></div>
+   <div class="board">${boardHTML()}</div>
    ${ST.prize?`<div class="prize"><span class="e">🎁</span><span>${esc(ST.prize)}</span></div>`:''}
   </div>
   ${(ST.rewards||[]).length?`<div class="rew">${ST.rewards.map((w,i)=>`<div class="${i<unlocked()?'u':''}"><b>${i<unlocked()?'🎉':'🔒'}</b><span>${esc(w)}</span></div>`).join('')}</div>`:''}
@@ -370,7 +379,7 @@ function renderRoom(){
    <div class="rsub" id="rsub"></div>
   </div>
   <div class="tasks" id="tasks"></div>
-  <div class="rbar" id="rbar"><i></i><span></span></div></div>`);
+  <div class="rfoot"><div class="rbar" id="rbar"><i></i><span></span></div><div class="board" id="board"></div></div></div>`);
  renderTasks();updateClock();
 }
 function renderTasks(){
@@ -380,7 +389,8 @@ function renderTasks(){
  el.querySelectorAll('.task').forEach(b=>b.onclick=()=>openPicker(ST.cur,+b.dataset.t));
  const n=r.tasks.filter(t=>t.done).length,bar=$('rbar');
  bar.querySelector('i').style.width=(r.tasks.length?n/r.tasks.length*100:0)+'%';
- bar.querySelector('span').textContent=`${n} of ${r.tasks.length} jobs done ⭐`;
+ bar.querySelector('span').textContent=`${n} of ${r.tasks.length} jobs done`;
+ const bd=$('board');if(bd)bd.innerHTML=boardHTML();
 }
 function updateClock(){
  const a=$('arc');if(!a)return;const over=ST.left<0,f=over?1:Math.max(0,ST.left/ST.total);
@@ -457,8 +467,14 @@ function party(kind,room){
   sfx('fanfare');fireworks(4600);bunnies(7,ms);confetti(120);say(`Hooray! ${room.name} is done and you beat the clock! Fireworks!`,1500)}
  else if(kind==='late'){ms=3500;m.innerHTML=yl(`<div class="e">🏅</div><div class="t">${esc(room.name)} done!</div><div class="s">Next time beat the clock for fireworks 🎆</div>`);
   sfx('tada');confetti(80);bunnies(2,ms);say(`${room.name} is done! Well done elves. Next time beat the clock for fireworks!`,700)}
- else if(kind==='finale'){ms=8000;m.innerHTML=yl(`<div class="e">🎄</div><div class="t">The whole house is sparkling!</div><div class="s">${ST.prize?'🎁 '+esc(ST.prize)+' · ':''}Daddy is going to LOVE it! ❤️<br>${(ST.people||[]).map(n=>esc(n)+' ⭐'+((ST.score||{})[n]||0)).join(' · ')}</div>`);
+ else if(kind==='finale'){ms=8000;m.innerHTML=yl(`<div class="e">🎄</div><div class="t">The whole house is sparkling!</div><div class="s">${ST.prize?'🎁 '+esc(ST.prize)+' · ':''}Daddy is going to LOVE it! ❤️<br>${(ST.people||[]).map(n=>esc(n)+' ⭐'+(sc(n)||0)).join(' · ')}</div>`);
   sfx('jingle');setTimeout(()=>sfx('fanfare'),2200);fireworks(7600);bunnies(10,ms);confetti(200);say('You did it! The whole house is sparkling! What a wonderful Christmas surprise for Daddy!',2500)}
+ else if(kind==='champ'){const sv=(ST.people||[]).map(n=>[n,sc(n)]),top=Math.max(0,...sv.map(x=>x[1])),win=sv.filter(x=>x[1]===top&&top>0).map(x=>x[0]);
+  if(!win.length){box.hidden=true;return Promise.resolve()}
+  const names=win.length===1?win[0]:win.slice(0,-1).join(', ')+' and '+win[win.length-1];ms=9000;
+  m.innerHTML=yl(`<div class="e">👑</div><div class="t">${esc(names)}${win.length>1?' are the Super Elves!':' is the Super Elf!'}</div><div class="s">${win.length>1?'Most stars: ':''}⭐ ${top} stars! ${sv.map(([n,v])=>esc(n)+' ⭐'+v).join(' · ')}</div>`);
+  sfx('fanfare');setTimeout(()=>sfx('jingle'),2400);setTimeout(()=>sfx('fanfare'),5200);fireworks(8600);bunnies(12,ms);confetti(250);
+  say(`And the super elf with the most stars is... ${names}! ${top} stars! Hooray for ${names}!`,1800)}
  else{ms=5000;m.innerHTML=yl(`<div class="e">🎆</div><div class="t">Test fireworks!</div>`);sfx('fanfare');fireworks(4600);bunnies(6,ms)}
  partyUntil=Date.now()+ms;
  return new Promise(res=>setTimeout(()=>{box.hidden=true;$('bunnies').innerHTML='';res()},ms));
@@ -508,14 +524,14 @@ function startRoom(i){const r=ST.rooms[i];if(!r)return;
  sfx('jingle');say(`Let's tidy the ${r.name}, little elves! You have ${r.min} minutes. Ready, set, go!`,2300);
  changed();
 }
-function toggleWho(ri,ti,n){const r=ST.rooms[ri];if(!r||!r.tasks[ti]||!(ST.people||[]).includes(n))return;const t=r.tasks[ti];t.who=t.who||[];ST.score=ST.score||{};
+function toggleWho(ri,ti,n){const r=ST.rooms[ri];if(!r||!r.tasks[ti]||!(ST.people||[]).includes(n))return;const t=r.tasks[ti];t.who=t.who||[];
  const k=t.who.indexOf(n);
- if(k>=0){t.who.splice(k,1);ST.score[n]=Math.max(0,(ST.score[n]||0)-1);if(ST.phase==='room'&&ri===ST.cur)renderTasks();header();changed();return}
- t.who.push(n);ST.score[n]=(ST.score[n]||0)+1;
+ if(k>=0){t.who.splice(k,1);if(ST.phase==='room'&&ri===ST.cur)renderTasks();header();changed();return}
+ t.who.push(n);
  if(!t.done){toggleTask(ri,ti,n);return}
  if(ST.phase==='room'&&ri===ST.cur){renderTasks();tinyReward(document.querySelector(`.task[data-t="${ti}"]`),n);say('Well done '+n+'!',500)}
  header();changed()}
-function toggleTask(ri,ti,who){const r=ST.rooms[ri];if(!r||!r.tasks[ti])return;const t=r.tasks[ti];t.done=!t.done;
+function toggleTask(ri,ti,who){const r=ST.rooms[ri];if(!r||!r.tasks[ti])return;const t=r.tasks[ti];t.done=!t.done;if(!t.done)t.who=[];
  if(t.done&&!t.starred){t.starred=true;ST.stars++;}
  if(ST.phase==='room'&&ri===ST.cur){renderTasks();if(t.done){const el=document.querySelector(`.task[data-t="${ti}"]`);tinyReward(el,who);say(who?`Well done ${who}! ${t.t}!`:pick(CHEERS)+' '+t.t+'!',600)}
   if(r.tasks.length&&r.tasks.every(x=>x.done))setTimeout(maybeComplete,3500)}
@@ -526,11 +542,11 @@ async function completeRoom(){if(ST.phase!=='room')return;const r=ST.rooms[ST.cu
  $('banner').hidden=true;renderTV();changed();
  await party(r.result,r);
  const u1=unlocked();if(u1>u0&&!finished){const w=ST.rewards[u1-1];banner('🎉','Reward unlocked: '+w.replace(EMO,''),7000);sfx('chime');say('Reward unlocked! '+w,300);await new Promise(z=>setTimeout(z,4000))}
- if(finished){await party('finale',r)}
+ if(finished){await party('finale',r);await party('champ')}
  renderTV();changed();
  if(!finished&&ST.phase==='next'){const n=ST.rooms[nextIdx()];say(`Next up, the ${n.name}! Starting in 20 seconds.`)}
 }
-function resetAll(){ST.rooms.forEach(r=>{r.status='todo';r.result=null;r.tasks.forEach(t=>{t.done=false;t.starred=false;t.who=[]})});ST.score={};ST.stars=0;ST.gold=0;ST.medal=0;ST.phase='home';ST.cur=-1;ST.paused=false;renderTV();changed()}
+function resetAll(){ST.rooms.forEach(r=>{r.status='todo';r.result=null;r.tasks.forEach(t=>{t.done=false;t.starred=false;t.who=[]})});ST.stars=0;ST.gold=0;ST.medal=0;ST.phase='home';ST.cur=-1;ST.paused=false;renderTV();changed()}
 function applyCfg(c){
  const old=ST.rooms;ST.rooms=c.rooms.map(n=>{const o=old.find(x=>x.name===n.name);const tasks=parseTasks(n.tasks).map(t=>{const ot=o&&o.tasks.find(x=>x.t===t.t);return{...t,done:ot?ot.done:false,starred:ot?ot.starred:false,who:ot&&ot.who?ot.who:[]}});
   return{name:n.name||'Room',emoji:n.emoji||'✨',min:Math.max(1,Math.min(60,+n.min||10)),on:n.on!==false,tasks,status:o?o.status:'todo',result:o?o.result:null}});
@@ -559,6 +575,7 @@ function cmd(m){
   case 'sound':ST.sound=!!m.on;if(ST.sound){A();sfx('chime')}break;
   case 'voice':ST.voice=!!m.on;if(ST.voice)say('Voice on');else try{speechSynthesis.cancel()}catch(e){}break;
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
+  case 'champ':party('champ');break;
   case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
   case 'test':if(m.kind==='tiny')tinyReward(null);else party('test');break;
   case 'cfg':applyCfg(m);break;
@@ -577,7 +594,7 @@ document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilit
 
 /* ---------- networking: TV side ---------- */
 const outs=new Set();
-const pub=()=>({type:'state',people:ST.people||[],score:ST.score||{},rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+const pub=()=>({type:'state',people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
  rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
 function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
 let CODE='';
@@ -631,7 +648,7 @@ let PK=null;
 function openPicker(ri,ti){if(!(ST.people||[]).length){cmd({cmd:'task',r:ri,t:ti});return}PK={ri,ti};$('picker').hidden=false;drawPicker()}
 function drawPicker(){if(!PK)return;const r=ST.rooms[PK.ri],t=r&&r.tasks[PK.ti];if(!t){closePicker();return}
  $('pkT').innerHTML=yl(`Who cleaned it? ${esc(t.e)} ${esc(t.t)}`);
- $('pkP').innerHTML=ST.people.map((n,k)=>{const c=PCOL[k%PCOL.length],on=(t.who||[]).includes(n);return `<button data-k="${k}" class="${on?'on':''}" style="color:${c};${on?'background:'+c:''}">${on?'✓ ':''}${esc(n)}<small>⭐ ${(ST.score||{})[n]||0}</small></button>`}).join('');
+ $('pkP').innerHTML=ST.people.map((n,k)=>{const c=PCOL[k%PCOL.length],on=(t.who||[]).includes(n);return `<button data-k="${k}" class="${on?'on':''}" style="color:${c};${on?'background:'+c:''}">${on?'✓ ':''}${esc(n)}<small>⭐ ${sc(n)||0}</small></button>`}).join('');
  $('pkP').querySelectorAll('button').forEach(b=>b.onclick=()=>{cmd({cmd:'who',r:PK.ri,t:PK.ti,p:ST.people[+b.dataset.k]});drawPicker()});
  $('pkTick').textContent=t.done?'↩ Untick job':'✓ Tick, no names';}
 function closePicker(){const was=!!PK;PK=null;$('picker').hidden=true;if(was)setTimeout(maybeComplete,600)}
@@ -653,7 +670,7 @@ function Remote(root,send,overlay){
   else if(a==='pause')send({cmd:S.paused?'resume':'pause'});else if(a==='add')send({cmd:'add',ms:+v*60000});
   else if(a==='done')send({cmd:'done'});else if(a==='home')send({cmd:'home'});else if(a==='next')send({cmd:'next'});else if(a==='hold')send({cmd:'pause'});
   else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
-  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});
+  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});
   else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
   else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
@@ -708,7 +725,8 @@ function Remote(root,send,overlay){
    <h3>📣 Say something on the TV</h3>
    <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
    <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button></div>
-   <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>`;
+   <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>
+   <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>`;
   const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
   live.innerHTML=yl(h);const si=root.querySelector('#rSay');si.value=sayVal;if(hadFocus)si.focus();
   si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
