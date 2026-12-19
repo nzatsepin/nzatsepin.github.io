@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sandy Glass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: playful, soft, toy-like
+IDEA: a liquid sand-art frame you tip with your hands
+PICTURE: the glass frame itself, filling the screen, with real flowing sand
+COLOUR and TYPE: warm peach ground, lilac frame, candy swatches; Baloo 2
+LAYOUT: one screen, no scrolling: title, frame (flex), one control row, one swatch row
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffe9dc,#231a2e);--ink:light-dark(#4a2f5a,#f6e9ff);--frame1:light-dark(#c9a2ff,#7e5bc4);--frame2:light-dark(#9b6bff,#5a3a9e);--btn:light-dark(#fff,#3a2c4c);--sh:light-dark(#e3c9b8,#16101e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{height:100vh;height:100svh;background:radial-gradient(circle at 50% 0%,light-dark(#fff6ef,#33264a),var(--bg) 70%);color:var(--ink);font:600 15px/1.25 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(4px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:800}
+#wrap{flex:1 1 0;min-height:0;width:100%;position:relative;overflow:hidden}
+.frame{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:10px;border-radius:24px;background:linear-gradient(145deg,var(--frame1),var(--frame2));box-shadow:0 14px 24px -12px rgba(80,40,120,.55),inset 0 3px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.18);transition:transform .25s ease}
+.frame.flipping{transition:transform .6s cubic-bezier(.6,-0.2,.4,1.2)}
+.glass{position:relative;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+#tmr{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;display:none;padding:3px 12px;border-radius:14px;font:800 15px/1.2 'Baloo 2',system-ui;color:#fff;background:rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}
+#tmr.brk{background:rgba(30,150,90,.75)}
+.glass{position:relative}
+canvas{display:block;image-rendering:pixelated}
+.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.34) 0 8%,transparent 8% 14%,rgba(255,255,255,.16) 14% 17%,transparent 17%),linear-gradient(to bottom,rgba(255,255,255,.1),transparent 30%)}
+.msg{margin:4px 0 0;font-size:13px;line-height:16px;height:16px;width:100%;text-align:center;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px;width:100%;max-width:420px}
+.jar{display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;flex:none;height:52px;border-radius:16px;border:0;background:var(--btn);color:var(--ink);font:800 12px/1 "Baloo 2",system-ui;box-shadow:0 3px 0 var(--sh);cursor:pointer;gap:3px;padding:0}
+.jar i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.jar.coarse i{background-image:radial-gradient(rgba(0,0,0,.35) 1.4px,transparent 1.6px)!important;background-size:6px 6px!important;background-blend-mode:normal}
+.jar.mid i{background-image:radial-gradient(rgba(0,0,0,.2) 1px,transparent 1.2px)!important;background-size:4px 4px!important}
+
+.jar.on{outline:3px solid var(--frame2);outline-offset:1px}
+.b{height:52px;min-width:52px;border-radius:26px;border:0;background:var(--btn);color:var(--ink);font:800 22px/1 "Baloo 2",system-ui;box-shadow:0 4px 0 var(--sh),0 6px 12px rgba(0,0,0,.12);cursor:pointer;padding:0 12px;display:flex;align-items:center;gap:4px;touch-action:none}
+.b small{font-size:14px}
+.b:active,.b.held{transform:translateY(3px);box-shadow:0 1px 0 var(--sh)}
+.b:disabled{opacity:.35;filter:grayscale(.6)}
+.b.big{background:linear-gradient(#ffd84d,#ffb02e);color:#5a3200}
+.b.gl.on{box-shadow:0 0 0 3px var(--frame2),0 4px 0 var(--sh)}
+.b.gl{background:linear-gradient(135deg,#fff3a8,#ffd25a,#ffb02e);color:#6a3a00}
+.spacer{flex:1}
+.swatches{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;padding:6px 2px 2px}
+.sw{width:100%;max-width:38px;aspect-ratio:1;justify-self:center;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.2);cursor:pointer;padding:0;transition:transform .15s}
+.sw:first-child{border-color:#ffe66d}
+.sw.on{transform:scale(1.12);box-shadow:0 0 0 3px var(--frame2)}
+.rain{background:linear-gradient(#ff5e7e,#ffb347,#ffe66d,#6ee7a8,#5bc0ff,#a78bfa)!important}
+.b:focus-visible,.sw:focus-visible,.jar:focus-visible{outline:3px solid var(--frame2);outline-offset:3px}
+body:not(.notilt) .b.tilt{display:none}
+#acts{flex-wrap:nowrap;gap:5px}
+#acts .b{padding:0 7px;min-width:44px;flex:0 1 auto;font-size:18px;gap:3px}
+#acts .b small{font-size:11px;white-space:nowrap}
+#acts .b.tilt{padding:0;width:40px;min-width:40px;justify-content:center}
+.row,h1{flex:none}
+#acts .b{height:46px}
+#acts .b.small{min-width:46px;width:46px;padding:0;justify-content:center;font-size:20px}
+body.two .jar.mid{display:none}
+.glass.shake{animation:shake .42s cubic-bezier(.3,.7,.4,1)}
+@keyframes shake{0%{transform:translate(0,0)}12%{transform:translate(-7px,5px) rotate(-1.2deg)}26%{transform:translate(6px,-4px) rotate(1deg)}42%{transform:translate(-4px,3px)}60%{transform:translate(3px,-2px)}80%{transform:translate(-1px,1px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.frame,.frame.flipping{transition:none}}
+</style>
+</head>
+<body>
+<h1><span id="ttl">Sandy Glass</span> <span id="spark" style="cursor:pointer">✨</span> <small style="font-size:10px;opacity:.35;font-weight:600">v1217a</small></h1>
+<div id="wrap">
+  <div class="frame" id="frame">
+    <div class="glass"><canvas id="c"></canvas><div class="shine"></div><div id="tmr"></div></div>
+  </div>
+</div>
+<p class="msg" id="msg">Tap anywhere once to turn on the sparkle sound</p>
+<div class="row">
+  <button class="jar coarse on" data-j="0"><i></i>Big</button>
+  <button class="jar mid" data-j="1"><i></i>Mid</button>
+  <button class="jar" data-j="2"><i></i>Fine</button>
+  <span class="spacer"></span>
+  <button class="b gl" id="glit" aria-label="Add gold glitter">✨</button>
+  <button class="b big" id="flip" aria-label="Flip">🔄</button>
+</div>
+<div class="row swatches" id="sw"></div>
+<div class="row" id="acts">
+  <button class="b tilt" id="tl" aria-label="Tilt left">◀</button>
+  <button class="b gl" id="allg" aria-label="Turn everything into glitter">🌟 <small>All glitter</small></button>
+  <button class="b" id="newb" aria-label="New picture">🔁 <small>New</small></button>
+  <button class="b small" id="nsand" aria-label="Number of sand colours">3</button>
+  <button class="b small" id="snd" aria-label="Sound on or off">🔊</button>
+  <button class="b tilt" id="tr" aria-label="Tilt right">▶</button>
+</div>
+<script>
+{
+const PAL=['rain',[255,206,60],[96,170,245],[31,79,191],[244,241,234],[38,34,44],[255,126,182],[155,107,255],[0,168,168],[255,140,60],[80,190,100]];
+const GOLD=[232,162,22];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),frame=document.getElementById('frame'),msg=document.getElementById('msg'),wrap=document.getElementById('wrap');
+const fb={style:{set display(v){document.body.classList.toggle('notilt',v==='flex')}}};   // shows ◀ ▶ when there is no tilt sensor
+let W,H,N,conv,orig,type,kind,col,jit,landed,fell,flow,trig,still,stamp,img,px;
+const bg=[];
+const pack=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
+const cl=v=>v<0?0:v>255?255:v|0;
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function makeBg(){for(let y=0;y<H*2;y++){const f=y/(H*2);bg[y]=pack(30-f*16|0,30-f*16|0,34-f*16|0)}}   // dark charcoal fading to near-black, like a real frame's backing
+const SPARK=pack(255,255,240),SPARK2=pack(255,236,150);
+
+// sand 0 = big grains (fast), sand 1 = fine grains (slow, drifts)
+let nSands=3;try{if(localStorage.getItem('sandglass-n')==='2')nSands=2}catch(e){}
+const jarCol=[1,2,6];let jarSel=0,hue=0;
+const WT=[3,2,1],STEPS=[0,3,3,3,5];   // weights: fine 1, mid 2, big 3, gold glitter 4 (heaviest); STEPS = cells per step at full speed
+// speed setting (secret: tap the ✨ in the title): real = slow, drifting fall like a real frame; normal; fast
+const SPEEDS=[{n:'🐢 Real speed',v:.11},{n:'🙂 Normal speed',v:.35},{n:'🚀 Fast',v:.8}];let spdI=0;try{spdI=+(localStorage.getItem('sandglass-speed')||0)%3}catch(e){}
+let CAP,grains=0,tk=1,busy=false,fresh=true,gCount=0,GCAP=0,gLock=false;
+const fx=[];
+let gx=0,gy=1,sensor=false,side=1;
+let moves=0,active=0,quiet=0,armed=false,unl=0;
+
+function hsl(h){h=(h%360+360)%360/60;const c=200,x=c*(1-Math.abs(h%2-1));const [r,g,b]=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];return[r+55,g+55,b+55]}
+const isRain=j=>PAL[jarCol[j]]==='rain';
+const rgbOf=j=>isRain(j)?hsl(hue+j*120):PAL[jarCol[j]];
+const shade=(rgb,j)=>pack(cl(rgb[0]+j),cl(rgb[1]+j),cl(rgb[2]+j));
+const goldCol=j=>pack(cl(GOLD[0]+j*.4),cl(GOLD[1]+j),cl(GOLD[2]+j*1.5));
+const newJit=k=>k===0?(Math.random()<.15?-(28+Math.random()*25|0):(Math.random()*44-22)|0):k===1?(Math.random()<.08?-(18+Math.random()*12|0):(Math.random()*24-12)|0):(Math.random()*12-6)|0;
+
+const CELL=1.4,K=2/CELL;   // screen px per grain (was 2); K rescales sizes given in old grain units
+function setup(){
+  const aw=wrap.clientWidth-20,ah=wrap.clientHeight-20;
+  W=Math.max(80,Math.min(300,Math.floor(aw/CELL)));H=Math.max(110,Math.min(W*2,Math.floor(ah/CELL)));N=W*H;
+  type=new Uint8Array(N);kind=new Uint8Array(N);col=new Uint32Array(N);jit=new Int8Array(N);conv=new Uint8Array(N);orig=new Uint32Array(N);
+  landed=new Uint8Array(N);fell=new Uint8Array(N);flow=new Uint8Array(N);trig=new Uint8Array(N);still=new Uint8Array(N);stamp=new Uint8Array(N);
+  cv.width=W*2;cv.height=H*2;img=ctx.createImageData(W*2,H*2);px=new Uint32Array(img.data.buffer);
+  CAP=Math.floor(N*.56);GCAP=Math.floor(N*.3);makeBg();fit();
+}
+function fit(){
+  const aw=wrap.clientWidth-20,ah=wrap.clientHeight-20,s=Math.min(aw/(W*2),ah/(H*2),1.6);
+  cv.style.width=Math.floor(W*2*s)+'px';cv.style.height=Math.floor(H*2*s)+'px';
+}
+function newPicture(){
+  if(typeof allB!=='undefined'){allG=false;allB.classList.remove('on');allB.innerHTML='🌟 <small>All glitter</small>'}type.fill(0);conv.fill(0);landed.fill(0);flow.fill(0);trig.fill(0);still.fill(0);grains=0;gCount=0;fresh=true;fx.length=0;setGlitterLock(false);
+  jarCol[0]=1;jarCol[1]=nSands===2?2:8;jarCol[2]=nSands===2?2:7;
+  // two wavy layers: big yellow below, fine light blue above
+  const p1=Math.random()*6,p2=Math.random()*6,f1=1+Math.random()*2,f2=1+Math.random()*2;
+  for(let x=0;x<W;x++){
+    const b1=Math.round(H-H*(.16+Math.sin(x/W*f1*Math.PI+p1)*.035)),b2=Math.round(H-H*(.31+Math.sin(x/W*f2*Math.PI+p2)*.035)),b3=Math.round(H-H*(.46+Math.sin(x/W*f1*.7*Math.PI+p2+1)*.03));
+    for(let y=H-1;y>=b3;y--){const i=y*W+x,k=nSands===2?(y>=((b1+b2)>>1)?0:2):(y>=b1?0:y>=b2?1:2);type[i]=1;kind[i]=k;jit[i]=newJit(k);col[i]=shade(PAL[jarCol[k]],jit[i]);landed[i]=1;fell[i]=9;grains++}
+  }
+  side=gy<-.5?-1:1;active=0;armed=false;newMood();initAir();drawUI();
+}
+function recolor(){
+  const c=[rgbOf(0),rgbOf(1),rgbOf(2)];
+  for(let i=0;i<N;i++)if(type[i]===1&&(fresh||!landed[i]))col[i]=shade(c[kind[i]],jit[i]);
+}
+let mood={widen:.04,drift:.12};const air=[];
+// trapped air: a few bubbles that rest against whichever side is up. After a flip they are at the bottom,
+// rise, and push up through the hanging sand -- that is where the sand pours. Shaking splits them into more bubbles.
+const RMAX=()=>W*.03;   // largest bubble radius, grid cells
+function initAir(){   // lots of tiny bubbles in a layer along the top (the rest is a few bigger ones)
+  air.length=0;const total=N*.09;let sizes=[];let left=total;
+  while(left>6){const r=(1.4+Math.pow(Math.random(),1.8)*(RMAX()-1.4)*1.0)*1;sizes.push(r);left-=Math.PI*r*r}
+  const band=Math.max(14*K,Math.sqrt(total)*1.1);
+  for(const r of sizes)air.push({x:r+1+Math.random()*(W-2*r-2),y:r+1+Math.random()*band,r,vx:0,vy:0,rest:0});
+  for(let it=0;it<30;it++)for(let i=0;i<air.length;i++)for(let j=i+1;j<air.length;j++){const a=air[i],c=air[j];let dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||.01;const min=a.r+c.r+.15;
+    if(d<min){const o=(min-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;c.x+=dx/d*o;c.y+=dy/d*o;for(const q of[a,c]){q.x=Math.min(W-1-q.r,Math.max(q.r,q.x));q.y=Math.min(H-1-q.r,Math.max(q.r,q.y))}}}
+}
+function newMood(){mood={widen:.012+Math.random()*.05,drift:.04+Math.random()*.14}}
+let lastTurn=0;
+function dropBreak(){   // a quick re-flip shatters the bubbles into small drops (same total air)
+  const add=[];
+  for(const b of air){if(b.r<2.2*K||air.length+add.length>400)continue;
+    const n=3+(Math.random()*3|0),f=[...Array(n)].map(()=>.3+Math.random()),fs=f.reduce((p,q)=>p+q),r0=b.r,x0=b.x,y0=b.y;
+    f.forEach((v,q)=>{const r=r0*Math.sqrt(v/fs),a=Math.random()*6.28,o=r0*.7;const nb={x:x0+Math.cos(a)*o,y:y0+Math.sin(a)*o,r,vx:Math.cos(a)*K,vy:Math.sin(a)*K,rest:0};if(q===0)Object.assign(b,nb);else add.push(nb)})}
+  air.push(...add);
+}
+let age=0;   // steps since the last flip
+function turnOver(){const t=performance.now();age=0;armed=true;active=0;fresh=false;setGlitterLock(false);landed.fill(0);fell.fill(0);flow.fill(0);trig.fill(0);newMood();recolor();wetFlip()}
+
+const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+const at=(x,y)=>x>=0&&x<W&&y>=0&&y<H?y*W+x:-1;
+function swap(i,j){
+  let t=type[i];type[i]=type[j];type[j]=t;t=kind[i];kind[i]=kind[j];kind[j]=t;
+  t=col[i];col[i]=col[j];col[j]=t;t=jit[i];jit[i]=jit[j];jit[j]=t;
+  t=landed[i];landed[i]=landed[j];landed[j]=t;t=fell[i];fell[i]=fell[j];fell[j]=t;
+  t=flow[i];flow[i]=flow[j];flow[j]=t;t=conv[i];conv[i]=conv[j];conv[j]=t;t=orig[i];orig[i]=orig[j];orig[j]=t;t=trig[i];trig[i]=trig[j];trig[j]=t;
+  still[i]=0;still[j]=0;stamp[i]=tk;stamp[j]=tk;moves++;
+}
+function poke(i,p){if(i>=0&&type[i]===1&&!flow[i]&&Math.random()<p)trig[i]=7}
+function moved(j){flow[j]=1;if(fell[j]<255)fell[j]++}
+function rest(i){flow[i]=0;if(still[i]<255)still[i]++;if(!landed[i]&&fell[i]>2&&still[i]>12)landed[i]=1}
+
+function step(){
+  const m=Math.hypot(gx,gy),pm=Math.min(1,Math.max(0,(m-.15)/.4));
+  if(pm<=0)return false;                             // lying flat: nothing moves
+  if(side===1&&gy<-.5){side=-1;turnOver()}else if(side===-1&&gy>.5){side=1;turnOver()}
+  tk=tk===1?2:1;age++;
+  const ramp=Math.min(1,Math.max(0,(age-30)/90));   // the sand sits on the air for a moment while the bubbles shoot up and form their wall
+  const f=(Math.atan2(gy,gx)/(Math.PI/4)+8)%8,k0=Math.floor(f),fr=f-k0;
+  const dyS=Math.abs(gy)<.2?0:Math.sign(gy),dxS=Math.abs(gx)<.2?0:Math.sign(gx);
+  const yUp=dyS>0?false:dyS<0?true:Math.random()<.5;
+  const gl=Math.hypot(gx,gy),ux=gx/gl,uy=gy/gl,gdx=ux,gdy=uy;
+  moveAir(ux,uy,pm);stampAir(ux,uy);unl=0;
+  const spont=.00004*pm;
+  // hanging sand lets go mostly right beside a bubble (the hourglass necks between bubbles); far from any bubble it barely drips
+  const neck=(x,y)=>{if(flow[y*W+x])return 1;for(const b of air){if(b.rest)continue;const dx=x-b.x,dy=y-b.y,R=b.r+3*K;if(dx*dx+dy*dy<R*R)return .035}return .0015};
+  for(let r=0;r<H;r++){
+    const y=yUp?r:H-1-r,ltr=dxS>0?false:dxS<0?true:Math.random()<.5;
+    for(let c=0;c<W;c++){
+      const x=ltr?c:W-1-c;let i=y*W+x;const t=type[i];
+      if(!t||t===3||stamp[i]===tk)continue;
+      const k=(Math.random()<fr?k0+1:k0)&7,d=D[k];
+      // every grain flows freely like glitter; heavier grains fall faster and overtake lighter falling ones
+      const wt=t===2&&!conv[i]?4:WT[kind[i]];
+      if(t===1&&!landed[i])unl++;
+      if(Math.random()>pm*(t===1?ramp:Math.max(ramp,.5)))continue;
+      if(t===1&&!flow[i]){   // a layer of bubbles under the sand holds it up; it only pours through the gaps between bubbles
+        const p0=at(x+d[0],y+d[1]);
+        if(p0>=0&&type[p0]===0&&air.length){let held=false;
+          for(const b of air){const rx=b.x-x,ry=b.y-y,dg=rx*gdx+ry*gdy;if(dg<0||dg>b.r+9*K)continue;const dl=Math.abs(-rx*gdy+ry*gdx);if(dl<b.r+2.4*K){held=true;break}}
+          if(held&&Math.random()>.0006){still[i]=0;continue}}
+      }
+      let cx=x,cy=y,mv=false,onB=false;
+      const sv=STEPS[wt]*SPEEDS[spdI].v,ns=Math.floor(sv)+(Math.random()<sv%1?1:0);
+      if(!ns)continue;
+      for(let s=0;s<ns;s++){
+        let p=at(cx+d[0],cy+d[1]),j=-1;
+        if(p>=0&&type[p]===3){onB=true;break}   // resting on a bubble: held there (doesn't slide round its sides) but stays loose, so the bubble can rise through it
+        if(p>=0){const tp=type[p];
+          if(tp===0)j=p;
+          else if((tp===1||tp===2)&&flow[p]&&(tp===2&&!conv[p]?4:WT[kind[p]])<wt&&Math.random()<.02)j=p;}
+        if(j>=0&&Math.random()<mood.drift*(wt===1?1:wt===2?.4:.15)){const sg=Math.random()<.5?1:-1,q=at(cx-d[1]*sg,cy+d[0]*sg);if(q>=0&&type[q]===0)j=q}   // slow grains drift as they sink
+        if(j<0){const sg=Math.random()<.5?1:-1;for(const kk of [k+sg,k-sg]){const e=D[(kk+8)&7],q=at(cx+e[0],cy+e[1]);if(q>=0&&type[q]===0){j=q;break}}}
+        if(j<0){const sg=Math.random()<.5?2:-2;for(const kk of [k+sg,k-sg]){const e=D[(kk+8)&7],qx=cx+e[0],qy=cy+e[1],q=at(qx,qy);
+          if(q>=0&&type[q]===0){let ok=false;for(const kk2 of [k-1,k,k+1]){const e2=D[(kk2+8)&7],u=at(qx+e2[0],qy+e2[1]);if(u>=0&&u!==i&&type[u]===0){ok=true;break}}if(ok){j=q;break}}}}   // slip sideways over an edge: piles slump at a gentler angle, so tilting moves everything
+        if(j<0)break;swap(i,j);moved(j);i=j;cx=j%W;cy=(j/W)|0;mv=true;
+      }
+      if(onB&&!mv){flow[i]=1;still[i]=0}else if(!mv)rest(i);
+      continue;
+    }
+  }
+  unstampAir();
+  return true;
+}
+// Air bubbles rise until they meet sand, then sit underneath it and spread out sideways.
+// Sand resting on a bubble is held up; it can only pour through the gaps between bubbles,
+// like the neck of an hourglass. Lots of small bubbles = lots of narrow gaps = mountains.
+// Now and then a bubble squeezes up through the sand and pops out at the top.
+function sandIn(x,y,r,vx,vy){const R=Math.ceil(r),R2=r*r;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R2||(vx!==undefined&&dx*vx+dy*vy<=0))continue;
+  const i=at(Math.round(x+dx),Math.round(y+dy));if(i>=0&&type[i]&&type[i]!==3&&!flow[i])return true}return false}
+function moveAir(ux,uy,pm){
+  const upx=-ux,upy=-uy,px=-uy,py=ux;
+  for(const b of air){b.fx=0;b.fy=0}
+  for(let i=0;i<air.length;i++)for(let j=i+1;j<air.length;j++){const a=air[i],c=air[j],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||.01,gap=a.r+c.r+.25*K;
+    if(d<gap){const f=Math.min(.6*K,(gap-d)*.12);a.fx-=dx/d*f;a.fy-=dy/d*f;c.fx+=dx/d*f;c.fy+=dy/d*f}
+    else if(d<gap+2.5*K){const f=.02*K;a.fx+=dx/d*f;a.fy+=dy/d*f;c.fx-=dx/d*f;c.fy-=dy/d*f}}   // oily: neighbouring bubbles cling together
+  for(const b of air){
+    const m=b.r+.5;
+    const sp=Math.min(1.8,.6+.06*b.r/K)*K*pm*(.8+.2*SPEEDS[spdI].v),jx=(Math.random()-.5)*.04*K,jy=(Math.random()-.5)*.04*K;
+    const tries=[[upx*sp+b.fx+jx,upy*sp+b.fy+jy]];const sg=Math.random()<.5?1:-1;
+    for(const s2 of [sg,-sg])tries.push([px*s2*sp*.8+upx*sp*.25+b.fx,py*s2*sp*.8+upy*sp*.25+b.fy]);
+    for(const s2 of [sg,-sg])tries.push([px*s2*sp+b.fx,py*s2*sp+b.fy]);   // slip straight out sideways
+    tries.push([b.fx,b.fy]);
+    let moved=false,upGain=0;const x0=b.x,y0=b.y;
+    for(let sub=0;sub<3;sub++){let ok=false;
+      for(const [dx,dy] of tries){let nx=Math.min(W-1-m,Math.max(m,b.x+dx)),ny=Math.min(H-1-m,Math.max(m,b.y+dy));
+        if(!sandIn(nx,ny,b.r*.95,dx,dy)){b.x=nx;b.y=ny;moved=true;ok=true;break}}   // only sand ahead of the bubble can stop it
+      if(!ok)break}
+    b.under=sandIn(b.x+upx*(b.r+1.2),b.y+upy*(b.r+1.2),Math.max(1,b.r*.35))?1:0;
+    upGain=(b.x-x0)*upx+(b.y-y0)*upy;
+    // impeded: it never gives up -- it squeezes slowly up through the sand, which pours down around it
+    const nearTop=(upx<-.3&&b.x<=m+1)||(upx>.3&&b.x>=W-2-m)||(upy<-.3&&b.y<=m+1)||(upy>.3&&b.y>=H-2-m);
+    b.uc=!nearTop&&upGain<.02*K?(b.uc||0)+1:0;
+    // how much sand presses down on it: heavy or deep sand traps it, light or thin sand lets it squeeze through
+    let load=0;if(b.uc>6){for(let s=Math.ceil(b.r);s<b.r+70*K;s++){const q=at(Math.round(b.x+upx*s),Math.round(b.y+upy*s));if(q<0)break;if(type[q]===1||type[q]===2)load+=type[q]===2&&!conv[q]?4:WT[kind[q]];}}
+    const free=Math.max(0,1-load/(70*K));
+    if(b.uc>6&&free>0){const spd=(.18+.14*Math.min(1,3*K/b.r))*K*pm*free*SPEEDS[spdI].v*1.2;let nx=b.x+upx*spd,ny=b.y+upy*spd;const R=Math.ceil(b.r*.9),R2=b.r*b.r*.81;
+      for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R2)continue;const cx=Math.round(nx+dx),cy=Math.round(ny+dy),i=at(cx,cy);if(i<0||!type[i]||type[i]===3)continue;
+        for(let s=1;s<R*2+6;s++){const j=at(Math.round(cx+ux*s),Math.round(cy+uy*s));if(j<0)break;const ex=cx+ux*s-nx,ey=cy+uy*s-ny;if(ex*ex+ey*ey<=R2)continue;if(type[j]===0){swap(i,j);flow[j]=1;trig[j]=7;break}}}
+      b.x=Math.min(W-1-m,Math.max(m,nx));b.y=Math.min(H-1-m,Math.max(m,ny));}
+    const atWall=(upx<-.3&&b.x<=m+.5)||(upx>.3&&b.x>=W-1.5-m)||(upy<-.3&&b.y<=m+.5)||(upy>.3&&b.y>=H-1.5-m);
+    b.rest=atWall&&!b.under?Math.min(255,b.rest+1):0;
+  }
+  // bubbles never overlap: push any overlapping pair apart (a few passes so crowds settle)
+  for(let it=0;it<4;it++)for(let i=0;i<air.length;i++)for(let j=i+1;j<air.length;j++){const a=air[i],c=air[j];let dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);
+    if(d<1e-3){dx=Math.random()-.5;dy=Math.random()-.5;d=Math.hypot(dx,dy)}const min=a.r+c.r+.15;
+    if(d<min){const o=(min-d)/2,nx=dx/d,ny=dy/d;a.x-=nx*o;a.y-=ny*o;c.x+=nx*o;c.y+=ny*o;
+      for(const q of [a,c]){const mm=q.r+.5;q.x=Math.min(W-1-mm,Math.max(mm,q.x));q.y=Math.min(H-1-mm,Math.max(mm,q.y))}}}
+  // resting air pockets slowly join up
+  for(let i=0;i<air.length;i++)for(let j=air.length-1;j>i;j--){const a=air[i],c=air[j],d=Math.hypot(c.x-a.x,c.y-a.y);
+    if(a.rest>200&&c.rest>200&&a.r*a.r+c.r*c.r<RMAX()*RMAX()&&d<(a.r+c.r)*1.1&&Math.random()<.00004){const A=a.r*a.r+c.r*c.r;a.x=(a.x*a.r*a.r+c.x*c.r*c.r)/A;a.y=(a.y*a.r*a.r+c.y*c.r*c.r)/A;a.r=Math.sqrt(A);air.splice(j,1)}}
+}
+const amask=[];
+// bubbles are real voids: any grain inside one is pushed out (outward first, then any free direction), so the air volume never shrinks
+function stampAir(ux,uy){amask.length=0;
+  for(const b of air){const R=Math.ceil(b.r),R2=b.r*b.r,cx=Math.round(b.x),cy=Math.round(b.y);
+    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R2)continue;const i=at(cx+dx,cy+dy);if(i<0)continue;
+      if(type[i]===1||type[i]===2){const l=Math.hypot(dx,dy)||1,dirs=[[ux,uy],[dx/l,dy/l],[-uy,ux],[uy,-ux],[-ux,-uy]];let done=false;
+        for(const [vx,vy] of dirs){for(let s=1;s<R*2+24&&!done;s++){const qx=Math.round(cx+dx+vx*s),qy=Math.round(cy+dy+vy*s),q=at(qx,qy);if(q<0)break;
+            const ex=qx-b.x,ey=qy-b.y;if(ex*ex+ey*ey<=R2)continue;if(type[q]===0){swap(i,q);flow[q]=1;done=true}}
+          if(done)break}}
+      if(type[i]===0){type[i]=3;amask.push(i)}}}}
+function unstampAir(){for(const i of amask)if(type[i]===3)type[i]=0}
+let lastShake=0;
+function shake(){
+  const now=performance.now();if(now-lastShake<350)return;lastShake=now;
+  // split the bigger bubbles into smaller ones (same total air) and jostle everything
+  air.sort((p,q)=>q.r-p.r);const add=[];
+  for(const b of air.slice(0,3)){if(b.r<4.5*K||air.length+add.length>400)continue;
+    const n=2+(Math.random()*2|0);let f=[...Array(n)].map(()=>.3+Math.random());const fs=f.reduce((p,q)=>p+q);
+    const r0=b.r,x0=b.x,y0=b.y;   // remember the original before the first piece overwrites it, so total air is conserved
+    f.forEach((v,q)=>{const r=r0*Math.sqrt(v/fs),a=Math.random()*6.28,o=r0*.6;const nb={x:x0+Math.cos(a)*o,y:y0+Math.sin(a)*o,r,vx:Math.cos(a)*K,vy:Math.sin(a)*K,rest:0};if(q===0)Object.assign(b,nb);else add.push(nb)})}
+  air.push(...add);for(const b of air){b.vx+=(Math.random()-.5)*1.5*K;b.vy+=(Math.random()-.5)*1.5*K;b.rest=0}
+  for(let n=0;n<N*.004;n++){const i=(Math.random()*N)|0;if(type[i]===1&&!landed[i])trig[i]=7}
+  blubSound();
+}
+function blubSound(){
+  if(muted||!ac||ac.state!=='running')return;const t0=ac.currentTime;
+  for(let n=0;n<4;n++){const t=t0+n*.06+Math.random()*.04,o=ac.createOscillator(),g=ac.createGain(),f=300+Math.random()*500;o.type='sine';
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.2,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.1);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.12)}
+}
+function render(){
+  const W2=W*2;
+  for(let y=0;y<H;y++){
+    const r0=(2*y)*W2,r1=r0+W2,b0=bg[2*y],b1=bg[2*y+1];
+    for(let x=0;x<W;x++){
+      const i=y*W+x,t=type[i],o0=r0+2*x,o1=r1+2*x;
+      if(!t){px[o0]=px[o0+1]=b0;px[o1]=px[o1+1]=b1;continue}
+      const c=col[i];
+      if(t===2){const tw=Math.random();const v=tw<.07?SPARK:tw<.16?SPARK2:c;px[o0]=v;px[o0+1]=c;px[o1]=c;px[o1+1]=tw>.97?SPARK:c;continue}
+      const r=c&255,g=(c>>8)&255,b=(c>>16)&255;
+      if(kind[i]===0){                                  // big grain: one chunky 2x2 with light and shadow
+        px[o0]=pack(cl(r+26),cl(g+26),cl(b+26));px[o0+1]=c;px[o1]=c;px[o1+1]=pack(cl(r-30),cl(g-30),cl(b-30));
+      }else if(kind[i]===1){                            // mid grain: softer light/shade
+        px[o0]=pack(cl(r+12),cl(g+12),cl(b+12));px[o0+1]=c;px[o1]=c;px[o1+1]=pack(cl(r-12),cl(g-12),cl(b-12));
+      }else{                                            // fine sand: four tiny specks
+        const j=jit[i];
+        px[o0]=c;px[o0+1]=pack(cl(r+(j&7)-3),cl(g+(j&7)-3),cl(b+(j&7)-3));
+        px[o1]=pack(cl(r-((j>>2)&5)),cl(g-((j>>2)&5)),cl(b-((j>>2)&5)));px[o1+1]=c;
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+  const gm=Math.hypot(gx,gy)||1,upx=-gx/gm,upy=-gy/gm,rot=Math.atan2(upx,-upy);
+  for(const b of air){const fl=Math.min(1,b.rest/20)*Math.min(1,b.r/(9*K)),r=b.r*2;
+    const ry=r*(1-.18*fl),rx=r*r/ry,cx=b.x*2+1+upx*(r-ry),cy=b.y*2+1+upy*(r-ry);
+    const g=ctx.createRadialGradient(cx,cy,r*.55,cx,cy,r*1.02);g.addColorStop(0,'rgba(255,255,255,.04)');g.addColorStop(.8,'rgba(210,235,255,.14)');g.addColorStop(1,'rgba(255,255,255,.5)');   // clear glass: see-through centre, brighter rim
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,rot,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(60,90,140,.28)';ctx.lineWidth=2.4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.1;ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=Math.max(1.2,r*.07);ctx.lineCap='round';ctx.beginPath();ctx.ellipse(cx,cy,rx*.72,ry*.72,rot,3.6,4.5);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.ellipse(cx+r*.4,cy+r*.42,r*.09,r*.06,-.6,0,7);ctx.fill()}
+}
+
+// fairy chime when everything has settled
+let ac=null,muted=false;try{muted=localStorage.getItem('sandglass-muted')==='1'}catch(e){}
+function unlock(){
+  try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    if(msg.textContent.startsWith('Tap anywhere'))msg.textContent=sensor?'Tip your phone to pour the sand':''}catch(e){}
+}
+document.addEventListener('pointerdown',unlock);
+function chime(){
+  if(muted||!ac||ac.state!=='running')return;
+  const t0=ac.currentTime,notes=[1568,1976,2349,2637,3136,3951,4699];
+  const out=ac.createGain();out.gain.value=.22;
+  const dl=ac.createDelay();dl.delayTime.value=.13;const fbk=ac.createGain();fbk.gain.value=.35;
+  out.connect(ac.destination);out.connect(dl);dl.connect(fbk);fbk.connect(dl);dl.connect(ac.destination);
+  for(let n=0;n<11;n++){
+    const f=notes[Math.min(notes.length-1,(n<7?n:13-n)+(Math.random()<.3?1:0))]*(n>8?.5:1),t=t0+n*.075+Math.random()*.02;
+    for(const [mult,type,vol] of [[1,'sine',.5],[2.01,'triangle',.12]]){
+      const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f*mult;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+.9);
+      o.connect(g);g.connect(out);o.start(t);o.stop(t+1);
+    }
+  }
+}
+function loop(){
+  if(!busy){
+    if(isRain(0)||isRain(1)||isRain(2)){hue+=.12;recolor()}
+    moves=0;
+    // finer grains move one (smaller) cell per step, so take extra steps to keep the same on-screen speed
+    if(step()&&(Math.random()>=K-1||step())){
+      if(moves>4){active+=moves;quiet=0}
+      else if(armed&&active>1500&&unl<grains*.01&&++quiet>80){armed=false;active=0;quiet=0;chime();setGlitterLock(true)}
+    }
+  }
+  render();updFx();drawFx();requestAnimationFrame(loop);
+}
+function glitter(){
+  // gold glitter sprinkled on whichever side of the glass is up
+  if(gLock||gCount>=GCAP)return;
+  let n=Math.min(W*8,GCAP-gCount);const m=Math.hypot(gx,gy)||1,ux=-gx/m,uy=-gy/m;
+  const pickEdge=()=>{const r=(Math.random()*40)|0;
+    if(Math.abs(uy)>=Math.abs(ux)){const x=(Math.random()*W)|0;return at(x,uy<0?r:H-1-r)}
+    const y=(Math.random()*H)|0;return at(ux<0?r:W-1-r,y)};
+  for(let tries=0;tries<n*6&&n>0;tries++){const i=pickEdge();if(i<0||type[i])continue;
+    type[i]=2;jit[i]=(Math.random()*50-30)|0;landed[i]=0;fell[i]=0;flow[i]=1;col[i]=goldCol(jit[i]);n--;grains++;gCount++}
+  glitB.disabled=gLock||gCount>=GCAP;
+}
+const glitB=document.getElementById('glit');
+function setGlitterLock(v){gLock=false;glitB.disabled=gCount>=GCAP}
+
+// ---- surprises ----
+const cssPx=()=>W*2/cv.clientWidth;                    // canvas px per screen px
+function upEdgeStart(){const m=Math.hypot(gx,gy)||1,ux=gx/m,uy=gy/m;
+  if(Math.abs(uy)>=Math.abs(ux))return{x:W*(.25+Math.random()*.5),y:uy>0?2:H-3};
+  return{x:ux>0?2:W-3,y:H*(.25+Math.random()*.5)}}
+// poo only when someone mashes buttons (8+ presses in 3 s), at most once every 20 s
+let lastPoo=-1e9;
+function dropPoo(){const now=performance.now();if(busy||now-lastPoo<20000)return;lastPoo=now;
+  const p=upEdgeStart();fx.push({k:'poo',x:p.x,y:p.y,t:0,st:0,rot:(Math.random()-.5)*.6,n:0,life:40})}
+function splatAt(cx,cy,big){
+  const m=Math.hypot(gx,gy)||1,ux=gx/m,uy=gy/m,px_=-uy,py_=ux,R=Math.round((big?7:4)*K);
+  // throw sand out of a crater
+  for(let r=0;r<=R;r++)for(let a=0;a<18;a++){const ang=a/18*Math.PI*2,x=Math.round(cx+Math.cos(ang)*r),y=Math.round(cy+Math.sin(ang)*r),i=at(x,y);
+    if(i<0||type[i]!==1)continue;const dx=Math.cos(ang)-ux*1.1,dy=Math.sin(ang)-uy*1.1,dl=Math.hypot(dx,dy)||1;
+    for(let s=Math.round(7*K);s<22*K;s++){const j=at(Math.round(x+dx/dl*s),Math.round(y+dy/dl*s));if(j>=0&&type[j]===0){swap(i,j);flow[j]=1;break}}}
+  // a wide stain that spreads out along the sand surface
+  const blobs=[...Array(big?16:8)].map((_,n)=>{const sd=(Math.random()*2-1)*(big?20:10)*K,lift=Math.random()*(big?5:3)*K;
+    return{ox:px_*sd-ux*lift,oy:py_*sd-uy*lift,r:((big?3.5:2.5)+Math.random()*(big?5:3)*(1-Math.abs(sd)/(big?28:15)/K))*K,dr:null}});
+  fx.push({k:'stain',x:cx-ux*1.5,y:cy-uy*1.5,t:0,blobs,life:45,drip:false});
+  for(let n=0;n<(big?64:28);n++){const a=Math.random()*Math.PI*2,v=.6+Math.random()*(big?2.8:1.8);
+    fx.push({k:'drop',x:cx-ux,y:cy-uy,vx:(Math.cos(a)*v-ux*1.6)*K,vy:(Math.sin(a)*v-uy*1.6)*K,t:0,sz:(n<8?3+Math.random()*1.5:1.2+Math.random()*2.3)*K,hit:0})}
+  const gEl=document.querySelector('.glass');gEl.classList.remove('shake');void gEl.offsetWidth;gEl.classList.add('shake');
+  try{navigator.vibrate&&navigator.vibrate(big?[35,25,70]:[25,15,40])}catch(e){}
+  splatSound();
+}
+// called when the glass is turned over: the mess comes unstuck and drips
+function wetFlip(){
+  for(const e of fx){
+    if(e.k==='stain')e.drip=true;
+    else if(e.k==='drop'&&e.hit){e.hit=0;e.t=0;e.vx=e.vy=0;e.sz*=.8}
+    else if(e.k==='poo'&&e.st===1&&e.n<2){e.st=0;e.v=.15;e.t=0}
+  }
+}
+function rotFx(){for(const e of fx){e.x=W-1-e.x;e.y=H-1-e.y;if(e.vx!=null){e.vx=-e.vx;e.vy=-e.vy}
+  if(e.blobs)for(const b of e.blobs){b.ox=-b.ox;b.oy=-b.oy;b.dr=null}}}
+function updFx(){
+  const m=Math.hypot(gx,gy),ux=m>.15?gx/m:0,uy=m>.15?gy/m:0;
+  for(let k=fx.length-1;k>=0;k--){const e=fx[k];e.t+=1/60;
+    if(e.k==='poo'){
+      if(e.st===0){
+        e.v=Math.min(1.6*K,(e.v||.3*K)+.025*K);for(let s=0;s<3;s++){const nx=e.x+ux*e.v/3,ny=e.y+uy*e.v/3,i=at(Math.round(nx+ux*2*K),Math.round(ny+uy*2*K));
+          if(i<0||type[i]!==0){e.st=1;e.t=0;e.n++;splatAt(Math.round(e.x+ux*2*K),Math.round(e.y+uy*2*K),e.n===1);break}e.x=nx;e.y=ny}
+      }else if(e.t>(e.n>=2?10:e.life))fx.splice(k,1);
+    }else if(e.k==='drop'){
+      if(!e.hit){e.vx+=ux*.07*K;e.vy+=uy*.07*K;e.vx*=.95;e.vy*=.95;e.x+=e.vx;e.y+=e.vy;
+        const i=at(Math.round(e.x),Math.round(e.y));if(i<0||type[i]!==0){e.hit=1;e.t=0;e.vx=e.vy=0}}
+      if(e.t>(e.hit?25:4))fx.splice(k,1);
+    }else if(e.k==='stain'){
+      const gr=1-Math.pow(1-Math.min(1,e.t/2.5),3);e.gr=gr;
+      if(e.drip&&m>.15){
+        for(const b of e.blobs){
+          if(b.r<1)continue;
+          if(!b.dr){if(Math.random()<.03)b.dr={len:0,max:(6+Math.random()*18)*K,ux,uy}}
+          else{const d=b.dr;d.ux=ux;d.uy=uy;d.len+=.1*K+d.len*.025;
+            if(d.len>d.max){fx.push({k:'drop',x:e.x+b.ox*gr+ux*d.len,y:e.y+b.oy*gr+uy*d.len,vx:ux*.5*K,vy:uy*.5*K,t:0,sz:Math.min(3.8*K,b.r*.5),hit:0});b.r*=.78;b.dr=null}}
+        }
+        if(e.blobs.every(b=>b.r<1.2)&&e.life>e.t+1)e.life=e.t+1;
+      }
+      if(e.t>e.life)fx.splice(k,1);
+    }else if(e.k==='snow'){
+      // drift slowly through the water with a sway; melt where they touch sand
+      if(!e.melt){
+        const sw=Math.sin(e.t*1.6+e.ph)*.12*K;e.x+=ux*.06*K-uy*sw+(Math.random()-.5)*.06*K;e.y+=uy*.06*K+ux*sw+(Math.random()-.5)*.06*K;e.spin+=.012;
+        const i=at(Math.round(e.x+ux*2*K),Math.round(e.y+uy*2*K));
+        if(i<0||type[i]!==0||e.t>e.life)e.melt=.0001;
+      }else{e.melt+=1/150;if(e.melt>=1)fx.splice(k,1)}
+    }
+  }
+}
+const POO='rgba(104,60,22,';
+function drawFx(){
+  const ord={stain:0,drop:1,snow:2,poo:3};
+  for(const pass of [0,1,2,3,4])for(const e of fx){if(pass<4?ord[e.k]!==pass:e.k!=='poo')continue;
+    const X=e.x*2+1,Y=e.y*2+1,sc=cssPx(),sg=sc/K;
+    if(e.k==='poo'){
+      if(pass===3){const fs=36*sc;ctx.save();ctx.translate(X,Y);
+      if(e.st===0)ctx.rotate(e.rot+Math.sin(e.t*9)*.2);
+      else{const t=e.t;let sx,sy;
+        if(t<.07){const q=t/.07;sx=1+.75*q;sy=1-.55*q}
+        else if(t<.22){const q=(t-.07)/.15;sx=1.75-1*q;sy=.45+.85*q}
+        else if(t<.4){const q=(t-.22)/.18;sx=.75+.5*q;sy=1.3-.5*q}
+        else{const q=Math.min(1,(t-.4)/.3);sx=1.25-.1*q;sy=.8+.05*q}
+        const end=e.n>=2?10:e.life;ctx.globalAlpha=t>end-.8?Math.max(0,(end-t)/.8):1;ctx.translate(0,fs*.25*(1-sy));ctx.scale(sx,sy)}
+      ctx.font=fs+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('💩',0,0);ctx.restore()}
+      if(pass===4&&e.st===1&&e.t<1.5){const word=e.n===1?'SPLAT!':'SPLOT!',t=e.t,pop=t<.12?t/.12*1.35:t<.3?1.35-(t-.12)/.18*.35:1,fs2=(e.n===1?40:30)*sc*pop;ctx.save();ctx.globalAlpha=t>1.1?Math.max(0,1-(t-1.1)/.4):1;
+        const tx=Math.min(Math.max(X,fs2*1.7),cv.width-fs2*1.7),ty=Math.max(fs2,Math.min(cv.height-fs2*.3,Y-38*sc*Math.sign(gy||1)-t*10*sc));
+        ctx.translate(tx,ty);ctx.rotate(Math.sin(t*14)*.12*Math.max(0,1-t));
+        ctx.font=`800 ${fs2}px "Baloo 2",system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+        ctx.lineWidth=7*sc;ctx.strokeStyle='#fff';ctx.strokeText(word,0,0);
+        const gr=ctx.createLinearGradient(0,-fs2/2,0,fs2/2);gr.addColorStop(0,'#c07a2c');gr.addColorStop(1,'#5a3210');ctx.fillStyle=gr;ctx.fillText(word,0,0);ctx.restore()}
+    }else if(e.k==='drop'){const a=e.hit?Math.min(1,Math.max(0,(25-e.t)/2)):1;ctx.fillStyle=ctx.strokeStyle=POO+a+')';
+      if(e.hit){ctx.beginPath();ctx.ellipse(X,Y,e.sz*sg*2.2,e.sz*sg*1.5,0,0,7);ctx.fill()}
+      else{ctx.lineCap='round';ctx.lineWidth=e.sz*sg*2.4;ctx.beginPath();ctx.moveTo(X-e.vx*5,Y-e.vy*5-.01);ctx.lineTo(X,Y);ctx.stroke()}}
+    else if(e.k==='stain'){const a=Math.min(1,e.t*8)*Math.min(1,Math.max(0,(e.life-e.t)/1)),gr=e.gr||0;
+      ctx.fillStyle=ctx.strokeStyle=POO+(.88*a)+')';ctx.lineCap='round';
+      for(const b of e.blobs){if(b.r<.4)continue;const bx=X+b.ox*2*gr,by=Y+b.oy*2*gr,R=b.r*2*sg*Math.min(1,gr*1.6);
+        ctx.beginPath();ctx.arc(bx,by,R,0,7);ctx.fill();
+        if(b.dr){const d=b.dr,tx=bx+d.ux*d.len*2,ty=by+d.uy*d.len*2;   // a goopy drip hanging off the blob
+          ctx.lineWidth=R*1.1;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();ctx.beginPath();ctx.arc(tx,ty,R*.75,0,7);ctx.fill()}}
+      ctx.fillStyle=`rgba(255,255,255,${.32*a})`;for(const b of e.blobs.slice(0,4)){if(b.r<2)continue;ctx.beginPath();ctx.arc(X+b.ox*2*gr-b.r*.6*sg,Y+b.oy*2*gr-b.r*.6*sg,b.r*.45*sg,0,7);ctx.fill()}}
+    else if(e.k==='snow'){const r=e.sz*sg*2*(1-e.melt*.7);ctx.save();ctx.translate(X,Y);ctx.rotate(e.spin);ctx.globalAlpha=Math.min(1,e.t*2)*(1-e.melt);
+      ctx.lineCap='round';
+      const arms=w=>{ctx.lineWidth=w;for(let a=0;a<6;a++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-r);ctx.moveTo(0,-r*.55);ctx.lineTo(r*.3,-r*.82);ctx.moveTo(0,-r*.55);ctx.lineTo(-r*.3,-r*.82);ctx.moveTo(0,-r*.25);ctx.lineTo(r*.18,-r*.4);ctx.moveTo(0,-r*.25);ctx.lineTo(-r*.18,-r*.4);ctx.stroke()}};
+      ctx.strokeStyle='#3d8de0';arms(Math.max(2,r*.26));ctx.strokeStyle='#ffffff';arms(Math.max(1,r*.12));
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,r*.14,0,7);ctx.fill();ctx.restore()}
+  }
+}
+function splatSound(){
+  if(muted||!ac||ac.state!=='running')return;const t=ac.currentTime;
+  const noise=(dur,shape)=>{const len=ac.sampleRate*dur|0,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,shape);const n=ac.createBufferSource();n.buffer=buf;return n};
+  const out=ac.createGain();out.gain.value=.9;out.connect(ac.destination);
+  // wet slap
+  let n=noise(.45,1.6),f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(180,t+.35);
+  n.connect(f);f.connect(out);n.start(t);
+  // gloopy blorp with wobble
+  const o=ac.createOscillator(),og=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();o.type='sine';
+  o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(70,t+.28);lfo.frequency.value=28;lg.gain.value=40;lfo.connect(lg);lg.connect(o.frequency);
+  og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.8,t+.01);og.gain.exponentialRampToValueAtTime(.001,t+.35);
+  o.connect(og);og.connect(out);o.start(t);lfo.start(t);o.stop(t+.4);lfo.stop(t+.4);
+  // thump
+  const th=ac.createOscillator(),tg=ac.createGain();th.frequency.setValueAtTime(110,t);th.frequency.exponentialRampToValueAtTime(38,t+.2);
+  tg.gain.setValueAtTime(.9,t);tg.gain.exponentialRampToValueAtTime(.001,t+.25);th.connect(tg);tg.connect(out);th.start(t);th.stop(t+.27);
+  // little squelchy drips after
+  [.12,.2,.31,.44].forEach((d,k)=>{const nn=noise(.08,2),ff=ac.createBiquadFilter();ff.type='bandpass';ff.Q.value=6;ff.frequency.value=900+Math.random()*900;
+    const g=ac.createGain();g.gain.value=.5-k*.08;nn.connect(ff);ff.connect(g);g.connect(out);nn.start(t+d);
+    const p=ac.createOscillator(),pg=ac.createGain();p.frequency.setValueAtTime(700+Math.random()*500,t+d);p.frequency.exponentialRampToValueAtTime(250,t+d+.06);
+    pg.gain.setValueAtTime(.18,t+d);pg.gain.exponentialRampToValueAtTime(.001,t+d+.08);p.connect(pg);pg.connect(out);p.start(t+d);p.stop(t+d+.09)});
+}
+function sparkleSound(){
+  if(muted||!ac||ac.state!=='running')return;const t0=ac.currentTime;
+  [2637,3136,3520,4186].forEach((f,n)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+n*.12;o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+1.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.3)});
+}
+glitB.addEventListener('click',()=>{unlock();glitter();sparkleSound()});
+// every grain becomes sparkly glitter in its own colour; 🔁 New brings the sand back
+// toggle: sand <-> sparkly glitter in its own colour (keeps its weight); toggling off puts the sand back as it was
+let allG=false;const allB=document.getElementById('allg');
+function setAllG(on){allG=on;allB.classList.toggle('on',on);allB.innerHTML=on?'🏖️ <small>Back to sand</small>':'🌟 <small>All glitter</small>';
+  for(let i=0;i<N;i++){
+    if(on&&type[i]===1){const c=col[i];orig[i]=c;conv[i]=1;type[i]=2;const r=c&255,g=(c>>8)&255,b=(c>>16)&255;col[i]=pack(cl(r+(255-r)*.35),cl(g+(255-g)*.35),cl(b+(255-b)*.35))}
+    else if(!on&&type[i]===2&&conv[i]){type[i]=1;conv[i]=0;col[i]=orig[i]}}}
+allB.addEventListener('click',()=>{unlock();setAllG(!allG);if(allG)sparkleSound()});
+
+// jars + palette
+const jars=[...document.querySelectorAll('.jar')],swEl=document.getElementById('sw');
+const cssCol=c=>PAL[c]==='rain'?'':`background-color:rgb(${PAL[c]})`;
+function drawUI(){
+  jars.forEach((b,j)=>{b.classList.toggle('on',j===jarSel);const i=b.querySelector('i');i.className=isRain(j)?'rain':'';i.style.cssText=cssCol(jarCol[j])});
+  swEl.innerHTML=PAL.map((p,c)=>`<button class="sw ${p==='rain'?'rain':''} ${c===jarCol[jarSel]?'on':''}" data-c="${c}" aria-label="Colour ${c+1}" style="${cssCol(c)}"></button>`).join('');
+}
+jars.forEach(b=>b.addEventListener('click',()=>{jarSel=+b.dataset.j;drawUI()}));
+// 2 or 3 sands: two = big (fast) + fine (slow); three adds mid
+const nBtn=document.getElementById('nsand'),sBtn=document.getElementById('snd');
+function applyN(){document.body.classList.toggle('two',nSands===2);nBtn.textContent=nSands;if(nSands===2&&jarSel===1)jarSel=0}
+nBtn.addEventListener('click',()=>{if(busy)return;nSands=nSands===3?2:3;try{localStorage.setItem('sandglass-n',nSands)}catch(e){}applyN();newPicture()});
+function applySound(){sBtn.textContent=muted?'🔇':'🔊'}
+sBtn.addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('sandglass-muted',muted?'1':'0')}catch(e){}applySound();if(!muted){unlock();sparkleSound()}});
+applyN();applySound();
+// secret: press and hold the title for ~0.7 s = 2 min · 30 s break · 2 min timer
+{const tmr=document.getElementById('tmr'),PH=[['',120],['Break ',30],['',120]];let t0=0,ph=-1,iv=0;
+  const mmss=x=>{x=Math.max(0,Math.ceil(x));return(x/60|0)+':'+String(x%60).padStart(2,'0')}
+  function stopT(){clearInterval(iv);iv=0;ph=-1;tmr.style.display='none'}
+  function tick(){const el=(performance.now()-t0)/1000;let a=0,i=0;while(i<3&&el>=a+PH[i][1]){a+=PH[i][1];i++}
+    if(i!==ph){ph=i;if(i>0){unlock();try{navigator.vibrate&&navigator.vibrate(i===3?[200,100,200]:120)}catch(e){}if(!muted)(i===3?chime:sparkleSound)()}}
+    if(i>=3){tmr.className='';tmr.textContent='Done 🎉';clearInterval(iv);iv=setTimeout(stopT,5000);return}
+    tmr.className=i===1?'brk':'';tmr.textContent=(i===1?'☕ Break ':'⏳ ')+mmss(PH[i][1]-(el-a))}
+  function startT(){stopT();t0=performance.now();tmr.style.display='block';unlock();iv=setInterval(tick,250);tick()}
+  const ttl=document.getElementById('ttl');let hold=0;
+  ttl.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{hold=0;(iv||ph>=0)?stopT():startT()},700)});
+  for(const e of['pointerup','pointerleave','pointercancel'])ttl.addEventListener(e,()=>{clearTimeout(hold)});
+  ttl.style.userSelect='none';ttl.style.webkitUserSelect='none';ttl.style.touchAction='manipulation';
+  window.__timer={startT,stopT,skip:n=>{t0-=n}};   // test hook
+}
+document.getElementById('spark').addEventListener('click',()=>{spdI=(spdI+1)%3;try{localStorage.setItem('sandglass-speed',spdI)}catch(e){}
+  msg.textContent=SPEEDS[spdI].n;clearTimeout(window.__spT);window.__spT=setTimeout(()=>{msg.textContent=sensor?'Tilt sensor on — tip the phone!':''},1800)});
+swEl.addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;jarCol[jarSel]=+b.dataset.c;drawUI();recolor()});
+document.getElementById('newb').addEventListener('click',()=>{if(!busy)newPicture()});
+
+// accelerometer (Android Chrome)
+function setG(nx,ny){
+  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
+  const sx=nx*Math.cos(a)+ny*Math.sin(a),sy=-nx*Math.sin(a)+ny*Math.cos(a);
+  gx=gx*.7+sx*.3;gy=gy*.7+sy*.3;
+  if(!sensor){sensor=true;fb.style.display='none';frame.style.transform='';msg.textContent='Tilt sensor on — tip the phone!'}
+}
+let gotMotion=false;
+window.addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;gotMotion=true;
+  const a=e.acceleration,lin=a&&a.x!=null?Math.hypot(a.x,a.y,a.z||0):Math.abs(Math.hypot(g.x,g.y,g.z||0)-9.81);
+  if(lin>13){shake()}else setG(-g.x/9.81,g.y/9.81)});
+const presses=[];
+document.addEventListener('click',e=>{if(!e.target.closest('button'))return;const now=performance.now();presses.push(now);
+  while(presses.length&&now-presses[0]>3000)presses.shift();if(presses.length>=8){presses.length=0;dropPoo()}});
+window.addEventListener('deviceorientation',e=>{if(gotMotion||e.beta==null)return;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;setG(Math.cos(b)*Math.sin(g),Math.sin(b))});
+for(const S of ['GravitySensor','Accelerometer']){
+  if(!(S in window))continue;
+  try{const sn=new window[S]({frequency:60});sn.addEventListener('reading',()=>{if(!gotMotion&&sn.x!=null)setG(-sn.x/9.81,sn.y/9.81)});sn.addEventListener('error',()=>{});sn.start();break}catch(e){}
+}
+setTimeout(()=>{if(!sensor){msg.textContent=window.isSecureContext?'No tilt sensor reaching this page — buttons for now':'Tilt needs the page opened from an https:// address — buttons for now';fb.style.display='flex'}},1500);
+
+// fallback buttons
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flip(){
+  if(busy)return;busy=true;
+  frame.classList.add('flipping');frame.style.transform='rotate(180deg)';
+  setTimeout(()=>{for(let a=0,b=N-1;a<b;a++,b--)swap(a,b);rotFx();for(const q of air){q.x=W-1-q.x;q.y=H-1-q.y;q.rest=0}frame.classList.remove('flipping');frame.style.transform='';turnOver();busy=false},reduced()?0:620);
+}
+document.getElementById('flip').addEventListener('click',flip);
+{let lt=0;for(const el of [document.getElementById('flip'),document.querySelector('.glass')])el.addEventListener('pointerup',()=>{const t=performance.now();if(t-lt<350){dropBreak();blubSound();lt=0}else lt=t})}   // double tap: bubbles break into drops
+function hold(id,d){const b=document.getElementById(id);
+  const on=e=>{e.preventDefault();if(busy||sensor)return;b.classList.add('held');gx=d*.7;gy=.7;frame.style.transform=`rotate(${d*10}deg)`};
+  const off=()=>{if(!sensor){gx=0;gy=1;if(!busy)frame.style.transform=''}b.classList.remove('held')};
+  b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+hold('tl',-1);hold('tr',1);
+{let lw=innerWidth,lh=innerHeight,t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(Math.abs(innerWidth-lw)>60||Math.abs(innerHeight-lh)>120){lw=innerWidth;lh=innerHeight;fit()}},250)})}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',makeBg);
+new MutationObserver(makeBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// size the grid to the space the frame actually has (no scrolling)
+fb.style.display='flex';                               // reserve room for the fallback row so it never pushes off-screen
+requestAnimationFrame(()=>{setup();fb.style.display='none';fit();newPicture();loop()});
+addEventListener('load',()=>setTimeout(fit,200));setTimeout(fit,600);
+}
+</script>
+</body>
+</html>

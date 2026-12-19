@@ -23,7 +23,7 @@
 
     <div class="hero" aria-hidden="true">
       <svg class="glass small" viewBox="0 0 200 300"><use href="#hourglass"/></svg>
-      <p class="hello">Hello! How long shall we go?</p>
+      <p class="hello">How long shall we go?</p>
     </div>
 
     <h2 class="section-title">Minutes</h2>
@@ -49,23 +49,36 @@
         <rect id="sand-top" class="sand" x="30" y="30" width="140" height="120"/>
         <line id="stream" class="sand-stream" x1="100" y1="148" x2="100" y2="270"/>
         <path id="sand-bottom" class="sand" d=""/>
+        <g id="sandface" class="sandface">
+          <g id="f-eye1" class="feat"><circle class="grain" r="4.6"/></g>
+          <g id="f-eye2" class="feat"><circle class="grain" r="4.6"/></g>
+          <g id="f-smile" class="feat"><path class="grain-line" d="M-11,-3 Q0,8 11,-3"/></g>
+          <g id="b-eye1" class="feat"><circle class="grain" r="4.6"/></g>
+          <g id="b-eye2" class="feat"><circle class="grain" r="4.6"/></g>
+          <g id="b-smile" class="feat"><path class="grain-line" d="M-11,-3 Q0,8 11,-3"/></g>
+        </g>
         <path class="glass-shine" d="M54,44 C56,74 70,96 84,112" />
         <path class="glass-shine" d="M56,258 C58,232 66,214 78,202" />
       </g>
       <path class="glass-line" d="M40,30 H160 C160,95 112,120 104,150 C112,180 160,205 160,270 H40 C40,205 88,180 96,150 C88,120 40,95 40,30 Z"/>
-      <g class="face" id="face">
-        <g class="eyes-open"><ellipse class="eye" cx="80" cy="222" rx="5" ry="6.5"/><ellipse class="eye" cx="120" cy="222" rx="5" ry="6.5"/>
-          <circle class="eye-glint" cx="82" cy="219.5" r="1.8"/><circle class="eye-glint" cx="122" cy="219.5" r="1.8"/></g>
-        <g class="eyes-happy"><path class="happy" d="M73,224 Q80,214 87,224"/><path class="happy" d="M113,224 Q120,214 127,224"/></g>
-        <ellipse class="blush" cx="66" cy="236" rx="8" ry="5"/><ellipse class="blush" cx="134" cy="236" rx="8" ry="5"/>
-        <path class="smile" d="M92,236 Q100,244 108,236"/>
-      </g>
       <rect class="cap" x="22" y="12" width="156" height="22" rx="11"/>
       <rect class="cap" x="22" y="266" width="156" height="22" rx="11"/>
       <rect class="cap-shine" x="34" y="17" width="60" height="5" rx="2.5"/>
       <rect class="cap-shine" x="34" y="271" width="60" height="5" rx="2.5"/>
     </svg>
     <div class="time-left" id="time-left" aria-live="off"></div>
+    <p class="cue" id="cue" role="status" aria-live="polite"></p>
+    <div class="brush-guide" id="brush-guide" hidden>
+      <svg class="mouth-map" viewBox="0 0 160 120" aria-hidden="true">
+        <path class="tooth-seg" data-i="0" d="M24.1,47.6 A56,34 0 0 1 48.7,21.8"/>
+        <path class="tooth-seg" data-i="1" d="M53.7,20.0 A56,34 0 0 1 106.3,20.0"/>
+        <path class="tooth-seg" data-i="2" d="M111.3,21.8 A56,34 0 0 1 135.9,47.6"/>
+        <path class="tooth-seg" data-i="3" d="M24.1,76.4 A56,34 0 0 0 48.7,102.2"/>
+        <path class="tooth-seg" data-i="4" d="M53.7,104.0 A56,34 0 0 0 106.3,104.0"/>
+        <path class="tooth-seg" data-i="5" d="M111.3,102.2 A56,34 0 0 0 135.9,76.4"/>
+      </svg>
+      <div class="brush-text"><b id="brush-step"></b><small id="gum-note">Gentle on your gums</small></div>
+    </div>
     <div class="run-controls">
       <button class="round-btn" id="btn-pause" aria-label="Pause">⏸</button>
       <button class="round-btn hold" id="btn-stop" aria-label="Hold to stop"><span class="hold-fill"></span><span class="lbl">⏹</span></button>
@@ -75,10 +88,19 @@
 
   <!-- DONE -->
   <section id="done" class="screen" aria-label="Time is up">
-    <div class="floaters" id="floaters" aria-hidden="true"></div>
     <svg class="glass done-glass" viewBox="0 0 200 300" aria-hidden="true"><use href="#hourglass-happy"/></svg>
     <h2 class="done-title">All done!</h2>
     <p class="done-sub" id="done-sub">The sand has all fallen.</p>
+    <div class="sugar" id="sugar" hidden>
+      <p class="sugar-q">Sugar today?</p>
+      <div class="sugar-pics" aria-hidden="true"><span>🍭</span><span>🍫</span><span>🍦</span></div>
+      <button class="soft-big" id="btn-extra">🪥 Brush a little extra</button>
+    </div>
+    <div class="after" id="after" hidden>
+      <p class="after-head">After brushing</p>
+      <div class="after-step" id="after-step" role="status" aria-live="polite"><span class="after-pic" id="after-pic" aria-hidden="true"></span><b id="after-text"></b></div>
+      <div class="after-dots" id="after-dots" aria-hidden="true"></div>
+    </div>
     <div class="done-actions">
       <button class="big-btn" id="btn-again">↻ Again</button>
       <button class="big-btn ghost" id="btn-home">Done</button>
@@ -119,8 +141,12 @@
   <div class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <h2 id="settings-title">Settings</h2>
     <label class="row"><span>Show numbers</span><input type="checkbox" id="s-numbers"></label>
-    <label class="row"><span>Sound and buzz when finished</span><input type="checkbox" id="s-sound"></label>
+    <label class="row"><span>Sounds (and a short buzz at the end)</span><input type="checkbox" id="s-sound"></label>
+    <label class="row"><span>Quiet reminders along the way (halfway, last minute)</span><input type="checkbox" id="s-cues"></label>
+    <label class="row"><span>Grown-up teeth coming through (older kids): extra brushing reminders</span><input type="checkbox" id="s-big"></label>
     <label class="row"><span>Hold to stop (so little hands don’t cancel)</span><input type="checkbox" id="s-hold"></label>
+    <h3 class="sub">Routine times</h3>
+    <div id="r-times"></div>
     <h3 class="sub">Sound</h3>
     <div class="chips" id="sounds"></div>
     <p class="about">Sandglass works offline. It has no ads, no accounts and collects no data. The screen stays on while a timer runs.</p>
@@ -144,22 +170,19 @@
   </defs>
   <symbol id="hourglass" viewBox="0 0 200 300">
     <path class="glass-fill" d="M40,30 H160 C160,95 112,120 104,150 C112,180 160,205 160,270 H40 C40,205 88,180 96,150 C88,120 40,95 40,30 Z"/>
-    <path class="sand" d="M58,80 H142 C134,105 108,125 102,146 H98 C92,125 66,105 58,80 Z"/>
-    <path class="sand" d="M45,262 C60,225 85,215 100,205 C115,215 140,225 155,262 Z"/>
+    <g clip-path="url(#clip-glass)"><rect class="sand" x="30" y="36" width="140" height="112"/></g>
+    <circle class="grain" cx="86" cy="90" r="4.6"/><circle class="grain" cx="114" cy="90" r="4.6"/>
+    <path class="grain-line" d="M89,105 Q100,116 111,105"/>
     <path class="glass-line" d="M40,30 H160 C160,95 112,120 104,150 C112,180 160,205 160,270 H40 C40,205 88,180 96,150 C88,120 40,95 40,30 Z"/>
-    <ellipse class="eye" cx="80" cy="228" rx="5" ry="6.5"/><ellipse class="eye" cx="120" cy="228" rx="5" ry="6.5"/>
-    <ellipse class="blush" cx="66" cy="242" rx="8" ry="5"/><ellipse class="blush" cx="134" cy="242" rx="8" ry="5"/>
-    <path class="smile" d="M92,242 Q100,250 108,242"/>
     <rect class="cap" x="22" y="12" width="156" height="22" rx="11"/>
     <rect class="cap" x="22" y="266" width="156" height="22" rx="11"/>
   </symbol>
   <symbol id="hourglass-happy" viewBox="0 0 200 300">
     <path class="glass-fill" d="M40,30 H160 C160,95 112,120 104,150 C112,180 160,205 160,270 H40 C40,205 88,180 96,150 C88,120 40,95 40,30 Z"/>
-    <path class="sand" d="M38,262 C52,200 82,186 100,172 C118,186 148,200 162,262 Z"/>
+    <g clip-path="url(#clip-glass)"><path class="sand" d="M30,270 L30,212 Q70,212 100,165 Q130,212 170,212 L170,270 Z"/></g>
+    <circle class="grain" cx="86" cy="238" r="4.6"/><circle class="grain" cx="114" cy="238" r="4.6"/>
+    <path class="grain-line" d="M89,251 Q100,262 111,251"/>
     <path class="glass-line" d="M40,30 H160 C160,95 112,120 104,150 C112,180 160,205 160,270 H40 C40,205 88,180 96,150 C88,120 40,95 40,30 Z"/>
-    <path class="happy" d="M71,226 Q80,214 89,226"/><path class="happy" d="M111,226 Q120,214 129,226"/>
-    <ellipse class="blush" cx="64" cy="240" rx="9" ry="5.5"/><ellipse class="blush" cx="136" cy="240" rx="9" ry="5.5"/>
-    <path class="smile big" d="M88,238 Q100,252 112,238"/>
     <rect class="cap" x="22" y="12" width="156" height="22" rx="11"/>
     <rect class="cap" x="22" y="266" width="156" height="22" rx="11"/>
   </symbol>
