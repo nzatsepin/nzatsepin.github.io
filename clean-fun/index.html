@@ -71,6 +71,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 .task .te{font-size:72px;line-height:1;flex:none}
 .task .tl{flex:1;overflow-wrap:anywhere}
 .task .tt{display:block}
+.tasks.lots .task{font-size:28px!important;padding:6px 16px!important;gap:10px!important}.tasks.lots .task .te{font-size:48px!important}.tasks.lots .task .tk{width:50px!important;height:50px!important;font-size:30px}
 .tasks.many .task{font-size:31px;gap:14px;padding:8px 18px}.tasks.many .task .te{font-size:58px}.tasks.many .task .tk{width:58px;height:58px;font-size:36px;border-width:6px}
 .task .tk{flex:none;width:74px;height:74px;border-radius:50%;border:7px solid rgba(0,0,0,.2);display:grid;place-items:center;font-size:48px;color:#fff}
 .task .who{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;text-decoration:none}
@@ -285,7 +286,7 @@ const parseTasks=txt=>txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{c
 const DEFAULT_ROOMS=[
  {name:'Library',emoji:'📚',min:10,on:true,tasks:'📚 Books back on the shelves\n🛋️ Couch tidy, cushions fluffed\n🧸 Toys out of the library\n✨ Floor clear'},
  {name:'Playing room',emoji:'🧸',min:10,on:true,tasks:'🧱 Blocks and Lego in the box\n🧸 Teddies and dolls go home\n📖 Books on the shelf\n👗 Dress-ups put away\n✨ Floor clear'},
- {name:'Kitchen & dining',emoji:'🍽️',min:10,on:true,tasks:'🍽️ Plates and cups to the sink\n🚰 Kitchen sink tidy\n🧽 Table wiped\n🪑 Chairs pushed in\n🧹 Crumbs swept'},
+ {name:'Kitchen & dining',emoji:'🍽️',min:10,on:true,tasks:'🍽️ Plates and cups to the sink\n🚰 Kitchen sink tidy\n🫧 Empty the dishwasher\n🧸 Take out all toys\n🧽 Wipe all tables\n🪑 Chairs pushed in\n🧹 Crumbs swept\n🥤 Serve a cold drink to Daddy'},
  {name:'Laundry',emoji:'🧺',min:10,on:true,tasks:'🧺 Dirty clothes in the basket\n🧦 Socks matched\n👕 Clothes folded\n🗄️ Clothes put away'},
  {name:'Entrance',emoji:'🚪',min:10,on:true,tasks:'👜 Bags emptied and put away\n🗑️ Rubbish in the bin\n👟 Shoes on the shoe rack\n🧥 Coats hung up\n🧸 Toys out of the entrance\n✨ Floor clear'},
  {name:'Outside',emoji:'🌳',min:10,on:true,tasks:'🛝 Toys back in the shed\n👟 Shoes lined up\n🚲 Bikes and balls away\n🗑️ Rubbish in the bin'}
@@ -337,8 +338,11 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],mig:1,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy'],mig:2,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:2,nextIn:0,cfgV:1};
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}
+ if((ST.mig||0)<2){const k=ST.rooms.find(r=>/kitchen/i.test(r.name));if(k){const tw=k.tasks.find(t=>t.t==='Table wiped');if(tw)tw.t='Wipe all tables';
+  const def=mkRoom(DEFAULT_ROOMS.find(r=>/kitchen/i.test(r.name))).tasks;def.forEach((d,i)=>{if(!k.tasks.some(t=>t.t===d.t)){k.tasks.splice(Math.min(i,k.tasks.length),0,d);if(k.status==='done'){k.status='todo';k.result=null}}})}ST.mig=2}
+ if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 const onRooms=()=>ST.rooms.map((r,i)=>[r,i]).filter(([r])=>r.on);
 const nextIdx=()=>{const x=onRooms().find(([r])=>r.status!=='done');return x?x[1]:-1};
@@ -410,7 +414,7 @@ function renderRoom(){
 }
 function renderTasks(){
  const r=ST.rooms[ST.cur],el=$('tasks');if(!el)return;
- const port=$('tv').classList.contains('port');el.style.gridTemplateColumns=(r.tasks.length<=3||port)?'1fr':'1fr 1fr';el.classList.toggle('many',r.tasks.length>4&&!port);
+ const port=$('tv').classList.contains('port');el.style.gridTemplateColumns=(r.tasks.length<=3||port)?'1fr':'1fr 1fr';el.classList.toggle('many',r.tasks.length>4&&!port);el.classList.toggle('lots',r.tasks.length>6&&!port);
  el.innerHTML=yl(r.tasks.map((t,i)=>`<button class="task ${t.done?'d':''}" data-t="${i}"><span class="te">${esc(t.e)}</span><span class="tl"><span class="tt">${esc(t.t)}</span>${(t.who||[]).length?`<span class="who">${t.who.map(n=>`<i style="background:${pcol(n)}">${esc(n)}</i>`).join('')}</span>`:''}</span><span class="tk">${t.done?'✓':''}</span></button>`).join(''));
  el.querySelectorAll('.task').forEach(b=>b.onclick=()=>openPicker(ST.cur,+b.dataset.t));
  const n=r.tasks.filter(t=>t.done).length,bar=$('rbar');
