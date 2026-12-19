@@ -167,6 +167,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #care.dark{background:radial-gradient(circle,#2b2346,#05070d 75%);color:#ffe08a}#care.dark .ce{animation:none}#care.dark .cs{color:#fff}#care.black{background:#000}#care.black>*:not(.cq){display:none!important}
 #care .cq{position:absolute;right:14px;bottom:12px;border:0;background:none;color:#fff;opacity:.12;font:800 22px Nunito;padding:10px}#care .cq[hidden]{display:none}
 #tv.port #care .ce svg{width:440px;height:440px}#tv.port #care .ct{font-size:78px}#tv.port #care .cs{font-size:40px}
+.rnew{background:#2b3a55;border-radius:16px;padding:12px;margin:10px 0}.rnew .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:8px}.rnew .rb.mic{width:56px;font-size:24px}.rnew .rb.mic.on{background:#ff5d8f;color:#fff}.rnew .jl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rnew .jl span{background:var(--paper);color:var(--ink);border-radius:12px;padding:4px 10px;font:800 15px "Baloo 2"}.rnew .jl b{cursor:pointer;margin-left:6px;color:#c33}
 .rpar{background:#2b3a55;border-radius:16px;padding:12px;margin:10px 0}.rpar h3{margin:0 0 10px;color:#fff;font-size:22px}.rpar .rg{grid-template-columns:1fr 1fr;gap:10px}.rpar .rb{min-height:74px;font-size:22px}.rpar .rb.wide{grid-column:1/-1;background:#ffd166;min-height:84px;font-size:28px}
 .rcare{margin:8px 0}
 #grump .gc{width:900px;max-width:96%;animation:mpop .7s cubic-bezier(.2,1.6,.4,1) both,mshake .12s linear .7s 6}
@@ -292,7 +293,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <button class="tvb" id="parBtn" title="Parent buttons">🍽️ Lunch</button>
   </header>
   <main id="app"></main>
-  <div id="ver">v19.12 5:15pm</div>
+  <div id="ver">v19.12 5:30pm</div>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
   <div id="par" hidden><div class="pbox"><div class="ph">🤫 Parent buttons</div><div class="pg"><button class="tvb" data-k="lunch">🍽️ Lunch in 1 min</button><button class="tvb" data-k="food">🍎 Hungry? Go eat</button><button class="tvb" data-k="water">💧 Drink water</button><button class="tvb" data-k="both">🍎💧 Eat and drink</button><button class="tvb" data-k="toilet">🚽 Toilet break</button><button class="tvb go" data-k="close">✕ Close</button></div></div></div>
@@ -756,6 +757,8 @@ function cmd(m){
   case 'start':if(ST.rooms[m.r])startRoom(m.r);break;
   case 'next':{const n=nextIdx();if(n>=0)startRoom(n);break}
   case 'task':toggleTask(m.r,m.t);break;
+  case 'newroom':{const nm=String(m.name||'').trim().slice(0,40)||'New room';const jobs=(Array.isArray(m.jobs)?m.jobs:[]).map(x=>String(x).trim().slice(0,60)).filter(Boolean);const room=mkRoom({name:nm,emoji:m.emoji||'✨',min:+m.min||10,on:true,tasks:(jobs.length?jobs:['✨ Tidy up']).join('\n')});ST.rooms.push(room);ST.cfgV++;startRoom(ST.rooms.length-1);changed()}break;
+  case 'addjob':{const rr=ST.rooms[m.r!=null?m.r:ST.cur];const tx=String(m.text||'').trim().slice(0,60);if(rr&&tx){const t=parseTasks(tx)[0];rr.tasks.push({...t,done:false,starred:false,who:[]});if(rr.status==='done'){rr.status='todo';rr.result=null}ST.cfgV++;if(ST.phase==='room')renderTasks();else renderTV();wakeScreen(8000);sfx('chime');changed()}}break;
   case 'who':toggleWho(m.r,m.t,m.p);break;
   case 'done':completeRoom();break;
   case 'pause':if(ST.phase==='room'){ST.paused=true;updateClock();say('Paused')}else if(ST.phase==='next'){ST.phase='home';renderTV()}break;
@@ -825,7 +828,7 @@ function bootTV(){
  addEventListener('pointerdown',e=>{unlock();if(!$('setup').hidden||e.target.closest('#setup'))return;if(!$('ctl').hidden&&!e.target.closest('#ctl')){$('ctl').hidden=true;clearTimeout(ctlT);e.stopPropagation();e.preventDefault();return}if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden&&$('care').hidden&&$('par').hidden)showCtl()},true);
  $('parBtn').onclick=e=>{e.stopPropagation();$('ctl').hidden=true;$('par').hidden=false};$('par').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(!b){if(e.target.id==='par')$('par').hidden=true;return}$('par').hidden=true;if(b.dataset.k!=='close')cmd({cmd:'care',kind:b.dataset.k})};
  $('careOk').addEventListener('click',e=>{e.stopPropagation();hideCare()});$('careOn').addEventListener('click',e=>{e.stopPropagation();hideCare()});
- addEventListener('keydown',e=>{unlock();if(e.key==='Escape'){if(!$('setup').hidden){closeSetup();return}if(!$('ctl').hidden){$('ctl').hidden=true;return}}if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
+ addEventListener('keydown',e=>{unlock();if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'){if(!$('setup').hidden){closeSetup();return}if(!$('ctl').hidden){$('ctl').hidden=true;return}}if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
  $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(c==='close'){$('ctl').hidden=true;clearTimeout(ctlT);return}if(c==='par'){$('ctl').hidden=true;clearTimeout(ctlT);$('par').hidden=false;return}showCtl();
   if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
   else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup();else if(c==='fs')toggleFS()};
@@ -860,8 +863,8 @@ addEventListener('popstate',()=>{if(!$('setup').hidden)closeSetup(true);$('ctl')
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
  root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">✕ Close: back to the TV screen</button></div>':''}
-  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 5:15pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
-  <div id="rLive"></div><div id="rSet"></div>`;
+  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 5:30pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div id="rNew"></div><div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
  const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
  root.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
@@ -882,6 +885,30 @@ function Remote(root,send,overlay){
   else if(a==='defaults'){if(confirm('Put back the default rooms?')){draft=DEFAULT_ROOMS.map(r=>({...r}));drawSet(true)}}
  });
  let draft=[];
+ const nw=root.querySelector('#rNew');let nMode=null,nName='',nJobs=[];
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ function drawNew(){const inRoom=S&&S.phase==='room';
+  if(!nMode){nw.innerHTML=`<div class="rg"><button class="rb go" style="min-height:64px;font-size:21px" data-n="open">➕ New room</button><button class="rb" style="min-height:64px;font-size:21px" data-n="openadd" ${inRoom?'':'disabled style="opacity:.5;min-height:64px;font-size:21px"'}>➕ Add job to this room</button></div>`;return}
+  const mic=id=>SR?`<button class="rb mic" data-n="mic" data-v="${id}">🎤</button>`:'';
+  if(nMode==='add'){nw.innerHTML=`<div class="rnew"><h3 style="margin:0;color:#fff">➕ Add a job to ${esc(S.rooms[S.cur]?S.rooms[S.cur].name:'this room')}</h3><div class="row"><input class="rin" id="nJob" placeholder="Type or tap 🎤 and say it"><span>${mic('nJob')}</span><button class="rb go" style="width:auto;padding:0 16px" data-n="addnow">Add</button></div>${SR?'':'<div class="small" style="color:#cfe">Tip: use the 🎤 on your keyboard to speak.</div>'}<div class="jl">${nJobs.map(j=>`<span>✓ ${esc(j)}</span>`).join('')}</div><button class="rb" style="margin-top:10px" data-n="close">✓ Done</button></div>`;return}
+  nw.innerHTML=`<div class="rnew"><h3 style="margin:0;color:#fff">➕ New room</h3><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="nName" placeholder="Room name, e.g. Garage" value="${esc(nName)}"><span>${mic('nName')}</span></div>
+   <div class="row"><input class="rin" id="nJob" placeholder="Add a job: type or tap 🎤"><span>${mic('nJob')}</span><button class="rb" style="width:auto;padding:0 16px" data-n="addj">Add</button></div>${SR?'':'<div class="small" style="color:#cfe">Tip: use the 🎤 on your keyboard to speak.</div>'}
+   <div class="jl">${nJobs.map((j,i)=>`<span>${esc(j)}<b data-n="delj" data-v="${i}">✕</b></span>`).join('')||'<span style="opacity:.6">No jobs yet</span>'}</div>
+   <div class="rg" style="margin-top:10px"><button class="rb" data-n="close">Cancel</button><button class="rb go" data-n="startnew">▶ Start this room now</button></div></div>`;
+  const ni=nw.querySelector('#nName');if(ni)ni.oninput=()=>nName=ni.value}
+ function listen(id,btn){const inp=nw.querySelector('#'+id);if(!SR||!inp)return;try{const rec=new SR();rec.lang='en-AU';rec.interimResults=false;rec.maxAlternatives=1;btn.classList.add('on');
+  rec.onresult=e=>{const t=e.results[0][0].transcript;inp.value=t.charAt(0).toUpperCase()+t.slice(1);if(id==='nName')nName=inp.value;else if(nMode==='add'){addNow()}else addJ()};rec.onend=()=>btn.classList.remove('on');rec.onerror=()=>btn.classList.remove('on');rec.start()}catch(e){btn.classList.remove('on')}}
+ function addJ(){const i=nw.querySelector('#nJob');const v=i&&i.value.trim();if(!v)return;nJobs.push(v);drawNew();const j=nw.querySelector('#nJob');j&&j.focus()}
+ function addNow(){const i=nw.querySelector('#nJob');const v=i&&i.value.trim();if(!v)return;send({cmd:'addjob',r:S.cur,text:v});nJobs.push(v);drawNew();const j=nw.querySelector('#nJob');j&&j.focus()}
+ nw.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;e.stopPropagation();const n=b.dataset.n;
+  if(n==='open'){nMode='new';nName='';nJobs=[];drawNew();nw.querySelector('#nName').focus()}
+  else if(n==='openadd'){if(!(S&&S.phase==='room'))return;nMode='add';nJobs=[];drawNew();nw.querySelector('#nJob').focus()}
+  else if(n==='close'){nMode=null;drawNew()}
+  else if(n==='addj')addJ();else if(n==='addnow')addNow();
+  else if(n==='delj'){nJobs.splice(+b.dataset.v,1);drawNew()}
+  else if(n==='mic')listen(b.dataset.v,b);
+  else if(n==='startnew'){const i=nw.querySelector('#nJob');if(i&&i.value.trim())nJobs.push(i.value.trim());const nm=(nw.querySelector('#nName').value||'').trim()||'New room';send({cmd:'newroom',name:nm,jobs:nJobs});nMode=null;drawNew()}},true);
+ nw.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(e.target.id==='nJob'){nMode==='add'?addNow():addJ()}else if(e.target.id==='nName'){const j=nw.querySelector('#nJob');j&&j.focus()}});
  function collect(){set.querySelectorAll('.redit').forEach((el,i)=>{const d=draft[i];if(!d)return;d.emoji=el.querySelector('.fe').value.trim()||'✨';d.name=el.querySelector('.fn').value.trim()||'Room';d.on=el.querySelector('.fo').checked;d.tasks=el.querySelector('.ft').value})}
  function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,brightSec:+set.querySelector('#rBright').value,capMin:+set.querySelector('#rCap').value,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
  function drawSet(keepOpen){
@@ -940,7 +967,7 @@ function Remote(root,send,overlay){
   live.innerHTML=yl(h);const si=root.querySelector('#rSay');si.value=sayVal;if(hadFocus)si.focus();
   si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
  }
- return{update(s){S=s;
+ return{update(s){S=s;if(!nMode&&nw.dataset.k!==s.phase){nw.dataset.k=s.phase;drawNew()}
    const k=JSON.stringify([s.care,Math.floor((s.sessMs||0)/60000),s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
    if(k!==liveKey){liveKey=k;drawLive()}else{const t=root.querySelector('#rTime');if(t){t.textContent=fmt(s.left);t.classList.toggle('over',s.left<0)}const n=root.querySelector('#rNext');if(n)n.textContent=Math.ceil(s.nextIn/1000)}
    if(s.cfgV!==cfgV&&!editing){cfgV=s.cfgV;draft=s.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,tasks:r.tasks.map(t=>t.e+' '+t.t).join('\n')}));drawSet(false)}},
