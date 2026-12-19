@@ -41,7 +41,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 .pips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pips i{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.14)}
 .pips i.d{background:var(--green)}
-.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:22px;flex:none;align-items:stretch}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;flex:none;align-items:stretch}
 .meter{position:relative;height:96px;border-radius:26px;background:rgba(255,255,255,.16);overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd166,var(--pink));border-radius:26px;transition:width .6s}
 .meter span{position:absolute;inset:0;display:flex;align-items:center;padding:0 30px;font:800 40px "Baloo 2";text-shadow:0 2px 4px rgba(0,0,0,.4)}
@@ -379,7 +379,6 @@ function renderHome(){
    </button>`).join('')}</div>
   <div class="hrow">
    <div class="meter"><i style="width:${rs.length?Math.round(done/rs.length*100):0}%"></i><span>🏠 Sparkle meter: ${done} of ${rs.length} rooms</span></div>
-   <div class="board">${boardHTML()}</div>
    ${ST.prize?`<div class="prize"><span class="e">🎁</span><span>${esc(ST.prize)}</span></div>`:''}
   </div>
   ${(ST.rewards||[]).length?`<div class="rew">${ST.rewards.map((w,i)=>`<div class="${i<unlocked()?'u':''}"><b>${i<unlocked()?'🎉':'🔒'}</b><span>${esc(w)}</span></div>`).join('')}</div>`:''}
@@ -400,7 +399,7 @@ function renderRoom(){
    <div class="rsub" id="rsub"></div>
   </div>
   <div class="tasks" id="tasks"></div>
-  <div class="rfoot"><div class="rbar" id="rbar"><i></i><span></span></div><div class="board" id="board"></div></div></div>`);
+  <div class="rbar" id="rbar"><i></i><span></span></div></div>`);
  renderTasks();updateClock();
 }
 function renderTasks(){
