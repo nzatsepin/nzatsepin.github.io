@@ -551,7 +551,9 @@ let grumpT=null,lastMon=-1;
 function grumpy(k){const g=$('grump');if(k==null){do{k=Math.floor(Math.random()*MONSTERS.length)}while(k===lastMon&&MONSTERS.length>1)}lastMon=k;const M=MONSTERS[k];g.querySelector('.gc').innerHTML=M[0];g.querySelector('.gt').innerHTML=M[1];g.hidden=false;wakeScreen(6000);thunder();say(M[2],300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,2200)}
 let idleMs=0,evMs=0,evNext=40000;const jitter=()=>((ST.nudgeEvery||1)*60000)*(0.5+Math.random()*0.8);
 let dimUntil=0;function wakeScreen(ms){dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
-function randomEvent(){if(Math.random()<.35&&ST.grumpy!==false)grumpy();else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
+const TEAM=['{n}, it\'s much more fun as a team! We all make the mess, and we all clean up!','Come on {n}! Let\'s tidy together. Teams are more fun!','{n}, everyone is helping! Join the team and win some stars!','We all make the mess, so we all clean up! Your turn, {n}!'];
+function teamNudge(){const sv=(ST.people||[]).map(n=>[n,sc(n)]);if(sv.length<2)return false;const lo=Math.min(...sv.map(x=>x[1])),hi=Math.max(...sv.map(x=>x[1]));if(lo===hi)return false;const low=sv.filter(x=>x[1]===lo).map(x=>x[0]);const n=low.length<2?low[0]:low.slice(0,-1).join(', ')+' and '+low[low.length-1];announce('🤝',pick(TEAM).replace('{n}',n));return true}
+function randomEvent(){if(Math.random()<.3&&teamNudge())return;if(Math.random()<.35&&ST.grumpy!==false)grumpy();else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
 let partyUntil=0;
 function party(kind,room){
  const box=$('party'),m=$('pmsg');box.hidden=false;
@@ -677,6 +679,7 @@ function cmd(m){
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
   case 'champ':party('champ').then(()=>party('thanks'));break;
   case 'grumpy':grumpy();break;
+  case 'team':if(!teamNudge())announce('🤝',"It's much more fun as a team! We all make the mess, and we all clean up!");break;
   case 'motive':{const n=pick(MOTIVE);announce(n[0],n[1]);break}
   case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
   case 'test':if(m.kind==='tiny')tinyReward(null);else party('test');break;
@@ -772,7 +775,7 @@ function Remote(root,send,overlay){
   else if(a==='pause')send({cmd:S.paused?'resume':'pause'});else if(a==='add')send({cmd:'add',ms:+v*60000});
   else if(a==='done')send({cmd:'done'});else if(a==='home')send({cmd:'home'});else if(a==='next')send({cmd:'next'});else if(a==='hold')send({cmd:'pause'});
   else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
-  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='motive')send({cmd:'motive'});
+  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='motive')send({cmd:'motive'});else if(a==='team')send({cmd:'team'});
   else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
   else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
@@ -829,7 +832,7 @@ function Remote(root,send,overlay){
    ${s.wakeOk===false?'<div class="small">This TV browser cannot keep the screen on by itself.</div>':''}
    <h3>📣 Say something on the TV</h3>
    <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
-   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button></div>
+   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button><button class="rb" data-a="team">🤝 Team reminder (lowest score)</button></div>
    <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>
    <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>`;
   const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
