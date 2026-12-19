@@ -137,7 +137,12 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#8f9bd6,#4b5694 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:wob .5s ease-in-out infinite alternate}
 #grump[hidden]{display:none}
 #kit{position:absolute;inset:0;z-index:59;overflow:hidden;background:radial-gradient(circle at 70% 70%,#6b5aa8,#1d1840 80%);pointer-events:none}
-#kit[hidden]{display:none}#kit.safe{background:radial-gradient(circle at 70% 70%,#ffe08a,#ff9fc4 80%)}
+#kit[hidden]{display:none}
+#par{position:absolute;inset:0;z-index:97;background:rgba(0,0,0,.55);display:grid;place-items:center}#par[hidden]{display:none}
+#par .pbox{background:#2b3a55;border-radius:30px;padding:34px;width:min(1100px,92%)}#par .ph{font:800 56px "Baloo 2";color:#fff;margin-bottom:20px;text-align:center}
+#par .pg{display:grid;grid-template-columns:1fr 1fr;gap:18px}#par .tvb{font-size:40px;min-height:110px}
+#tv.port #par .pg{grid-template-columns:1fr}#tv.port #par .tvb{font-size:44px;min-height:120px}
+#parBtn{opacity:.6}#tv.dim #parBtn{opacity:.4}#kit.safe{background:radial-gradient(circle at 70% 70%,#ffe08a,#ff9fc4 80%)}
 #kit .kt{position:absolute;left:0;right:0;top:40px;text-align:center;font:800 66px/1.08 "Baloo 2";color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.4);padding:0 40px}
 #kit.safe .kt{color:var(--ink);text-shadow:0 4px 0 rgba(255,255,255,.6)}
 #kit .kc{position:absolute;right:9%;bottom:40px;width:440px;animation:shiver .25s linear infinite alternate}
@@ -159,7 +164,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #care.dark{background:radial-gradient(circle,#2b2346,#05070d 75%);color:#ffe08a}#care.dark .ce{animation:none}#care.dark .cs{color:#fff}#care.black{background:#000}#care.black>*:not(.cq){display:none!important}
 #care .cq{position:absolute;right:14px;bottom:12px;border:0;background:none;color:#fff;opacity:.12;font:800 22px Nunito;padding:10px}#care .cq[hidden]{display:none}
 #tv.port #care .ce svg{width:440px;height:440px}#tv.port #care .ct{font-size:78px}#tv.port #care .cs{font-size:40px}
-.rpar{background:#2b3a55;border-radius:16px;padding:10px;margin:10px 0}.rpar h3{margin:0 0 8px;color:#fff}.rpar .rg{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.rpar{background:#2b3a55;border-radius:16px;padding:12px;margin:10px 0}.rpar h3{margin:0 0 10px;color:#fff;font-size:22px}.rpar .rg{grid-template-columns:1fr 1fr;gap:10px}.rpar .rb{min-height:74px;font-size:22px}.rpar .rb.wide{grid-column:1/-1;background:#ffd166;min-height:84px;font-size:28px}
 .rcare{margin:8px 0}
 #grump .gc{width:900px;max-width:96%;animation:mpop .7s cubic-bezier(.2,1.6,.4,1) both,mshake .12s linear .7s 6}
 #grump.go{animation:mflash .6s ease-out both}
@@ -281,10 +286,12 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <span class="pill" id="pHouse">⏱ 0 min</span>
     <button class="tvb ghost" id="wakeBtn">Keep screen on</button>
     <button class="tvb ghost" id="fsBtn">⛶ Full screen</button>
+    <button class="tvb ghost" id="parBtn" title="Parent buttons">🤫</button>
   </header>
   <main id="app"></main>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
+  <div id="par" hidden><div class="pbox"><div class="ph">🤫 Parent buttons</div><div class="pg"><button class="tvb" data-k="lunch">🍽️ Lunch in 1 min</button><button class="tvb" data-k="food">🍎 Hungry? Go eat</button><button class="tvb" data-k="water">💧 Drink water</button><button class="tvb" data-k="both">🍎💧 Eat and drink</button><button class="tvb" data-k="toilet">🚽 Toilet break</button><button class="tvb go" data-k="close">✕ Close</button></div></div></div>
   <div id="kit" hidden><div class="kt"></div><div class="km"></div><div class="kc"></div></div>
   <div id="care" hidden><div class="ce"></div><div class="ct"></div><div class="cs"></div><div class="cn"></div><button class="cb" id="careOk">✓ Back to the game</button><button class="cq" id="careOn" hidden>▶ on</button></div>
   <div id="party" hidden><div class="dim"></div><div id="pmsg"></div><div id="bunnies"></div></div>
@@ -297,6 +304,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <button class="tvb" data-c="next" id="cNext">▶ Next room</button>
     <button class="tvb" data-c="home">🏠 Rooms</button>
     <button class="tvb" data-c="setup">⚙️ Controls</button>
+    <button class="tvb" data-c="par">🤫 Lunch etc.</button>
     <button class="tvb" data-c="close">✕ Close</button>
     <button class="tvb" data-c="pair">📱 Phone remote</button>
     <button class="tvb" data-c="fs">⛶ Full screen</button>
@@ -384,7 +392,8 @@ const SFX={
  alarm(){const t=ac.currentTime+.02;for(let i=0;i<6;i++)bell(i%2?1568:1975.5,t+i*.16,.2,.25)},
  fanfare(){const t=ac.currentTime+.03;[[523.3,0],[523.3,.14],[523.3,.28],[659.3,.42],[784,.7],[659.3,.98],[784,1.12]].forEach(([f,d])=>bell(f,t+d,.22,.4,'triangle'));[1046.5,1318.5,1568].forEach(f=>bell(f,t+1.3,.16,1.8,'triangle'))},
  tada(){const t=ac.currentTime+.03;[523.3,659.3,784,1046.5].forEach((f,i)=>bell(f,t+i*.11,.2,.8,'triangle'))},
- pop(){const t=ac.currentTime+.01;noise(t,.5,.55,700);for(let i=0;i<6;i++)noise(t+.15+Math.random()*.4,.05,.25,3000+Math.random()*3000)},
+ pop(){const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(980,t+.14);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.13,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.25);
+  const P=[1046.5,1174.7,1318.5,1568,1760,2093];for(let i=0;i<5;i++)bell(P[Math.floor(Math.random()*P.length)],t+.18+i*.09+Math.random()*.05,.07,.5)},
  boing(){if(!ac)return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(820,t+.18);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)},
  jingle(){const t=ac.currentTime+.03;[659.3,659.3,659.3,0,659.3,659.3,659.3,0,659.3,784,523.3,587.3,659.3].forEach((f,i)=>{if(f)bell(f,t+i*.16,.16,.35)})}
 };
@@ -396,13 +405,14 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:10,brightSec:30,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:1,nextIn:0,cfgV:1};
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:11,brightSec:30,capMin:30,sessMs:0,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:false,nudgeEvery:1,nextIn:0,cfgV:1};
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}
  if((ST.mig||0)<2){const k=ST.rooms.find(r=>/kitchen/i.test(r.name));if(k){const tw=k.tasks.find(t=>t.t==='Table wiped');if(tw)tw.t='Wipe all tables';
   const def=mkRoom(DEFAULT_ROOMS.find(r=>/kitchen/i.test(r.name))).tasks;def.forEach((d,i)=>{if(!k.tasks.some(t=>t.t===d.t)){k.tasks.splice(Math.min(i,k.tasks.length),0,d);if(k.status==='done'){k.status='todo';k.result=null}}})}ST.mig=2}
- if((ST.mig||0)<10){DEFAULT_ROOMS.forEach((d,i)=>{if(!ST.rooms.some(x=>x.name===d.name)){const at=Math.min(i,ST.rooms.length);ST.rooms.splice(at,0,mkRoom(d));if(ST.phase==='room'&&ST.cur>=at)ST.cur++}})}
- if((ST.mig||0)<10){if(Array.isArray(ST.people)&&!ST.people.some(n=>/daddy/i.test(n)))ST.people.push('Daddy');ST.rooms.forEach(k=>{const d=DEFAULT_ROOMS.find(x=>x.name===k.name);if(!d)return;mkRoom(d).tasks.forEach((t,i)=>{if(!k.tasks.some(x=>x.t===t.t))k.tasks.splice(Math.min(i,k.tasks.length),0,t)})});ST.mig=10}
+ if((ST.mig||0)<11){DEFAULT_ROOMS.forEach((d,i)=>{if(!ST.rooms.some(x=>x.name===d.name)){const at=Math.min(i,ST.rooms.length);ST.rooms.splice(at,0,mkRoom(d));if(ST.phase==='room'&&ST.cur>=at)ST.cur++}})}
+ if((ST.mig||0)<11){if(Array.isArray(ST.people)&&!ST.people.some(n=>/daddy/i.test(n)))ST.people.push('Daddy');ST.rooms.forEach(k=>{const d=DEFAULT_ROOMS.find(x=>x.name===k.name);if(!d)return;mkRoom(d).tasks.forEach((t,i)=>{if(!k.tasks.some(x=>x.t===t.t))k.tasks.splice(Math.min(i,k.tasks.length),0,t)})});ST.mig=11}
  if((o.mig||0)<7){ST.grumpyMin=1;ST.nudgeEvery=1;ST.dim=true}
+ if((o.mig||0)<11)ST.autoNext=false;
  if(ST.phase==='room')ST.paused=true;if(ST.phase==='next')ST.phase='home';ST.wake=false}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 const onRooms=()=>ST.rooms.map((r,i)=>[r,i]).filter(([r])=>r.on);
@@ -428,7 +438,7 @@ function header(){const bd=$('board');if(bd)bd.innerHTML=boardHTML();
  $('pPeople').innerHTML=(ST.people||[]).map(n=>`<span class="pill" style="background:${sc(n)?pcol(n):'rgba(0,0,0,.3)'}">${esc(n)} ⭐${sc(n)}</span>`).join('');
  $('pStars').textContent='⭐ '+ST.stars;
  $('pTroph').innerHTML=yl(`🏆 ${ST.gold}${ST.medal?'  🏅 '+ST.medal:''}`);
- $('pHouse').textContent='⏱ '+Math.ceil(houseLeft()/60000)+' min left';
+ $('pHouse').textContent='⏱ '+fmt(Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)))+' left today';
  $('wakeBtn').textContent=ST.wake?'☀️ Screen stays on ✓':'Keep screen on';$('wakeBtn').classList.toggle('on',ST.wake);
 }
 function renderTV(){if(PK&&ST.phase!=='room')closePicker();header();if(ST.phase==='room')renderRoom();else renderHome();updateCtl()}
@@ -590,21 +600,21 @@ hands:SV(`<g stroke="#111" stroke-width="6" stroke-linejoin="round"><path d="M50
 plate:SV(`<path d="M20 50v70M10 50v34q10 14 20 0V50M270 50q-16 0-16 32t16 32v90" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/><g stroke="#111" stroke-width="6" stroke-linejoin="round"><circle cx="146" cy="160" r="112" fill="#fff"/><circle cx="146" cy="160" r="82" fill="#f2f6fa"/><path d="M84 196l52-82 52 82z" fill="#f7d58b"/><path d="M98 186l38-58 38 58z" fill="#8bd17c"/><circle cx="198" cy="112" r="24" fill="#ff5d5d"/><path d="M196 88q6-16 20-16" fill="none"/><path d="M180 210l40-14 6 16-40 12z" fill="#ff9f1c"/></g>`),
 apple:SV(`<g stroke="#111" stroke-width="6" stroke-linejoin="round"><path d="M150 80c-30-24-110-18-110 70 0 70 50 130 110 106 60 24 110-36 110-106 0-88-80-94-110-70z" fill="#ff5d5d"/><path d="M150 80q0-40 16-58" fill="none"/><path d="M160 52q40-36 74-14-30 34-74 14z" fill="#5cc26a"/></g><circle cx="115" cy="160" r="10" fill="#111"/><circle cx="185" cy="160" r="10" fill="#111"/><path d="M122 196q28 24 56 0" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="92" cy="186" r="12" fill="#ffb3c6"/><circle cx="208" cy="186" r="12" fill="#ffb3c6"/>`),
 water:SV(`<g stroke="#111" stroke-width="6" stroke-linejoin="round"><path d="M70 40h160l-20 236H90z" fill="#eef8ff"/><path d="M82 120h136l-12 150H94z" fill="#5bc0ff"/></g><circle cx="125" cy="180" r="9" fill="#111"/><circle cx="175" cy="180" r="9" fill="#111"/><path d="M130 212q20 18 40 0" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#eaf8ff"><circle cx="110" cy="240" r="8"/><circle cx="190" cy="150" r="6"/></g><path d="M250 70q20 30 0 44q-20-14 0-44z" fill="#5bc0ff" stroke="#111" stroke-width="5"/>`)};
-IMG.both=`<div style="display:flex;gap:20px">${IMG.apple}${IMG.water}</div>`;
+IMG.kitty=KITTEN(true);IMG.both=`<div style="display:flex;gap:20px">${IMG.apple}${IMG.water}</div>`;
 const CARE={food:['apple','Are you hungry?','Please go and eat something yummy, little elf! 🥪'],water:['water','Are you drinking your water?','Please go and drink some water! 🥤'],both:['both','Snack and water time!','Are you hungry? Please go eat. Have you had your water? Please go drink!'],toilet:['toilet','Toilet break!','Do you need to go to the toilet? Go now, then wash your hands 🧼'],
- lunch:['toilet','1 minute until lunch!','First: go to the toilet 🚽'],lunchDark:['plate','Go eat! 😋','Sit at the table. See you after lunch, elves!']};
+ lunch:['toilet','1 minute until lunch!','First: go to the toilet 🚽'],lunchDark:['plate','Go eat! 😋','Sit at the table. See you after lunch, elves!'],cap:['kitty','Great job, elves! 🎉','Time for a break now. Mummy will say when we clean again.']};
 const LUNCH=[[40,'hands','Now wash your hands!','Lots of soap, then rinse and dry 🧼','Now wash your hands with lots of soap!'],[20,'plate','Lunch is nearly ready!','Go and sit at the table 🍽️','Lunch is nearly ready! Go and sit at the table.']];
 let careKind=null,careAuto=false,careT=0,lunchT=0,toiletMs=0,toiletNext=(22+Math.random()*16)*60000;
 function careSet(img,t,sub){const el=$('care');el.querySelector('.ce').innerHTML=IMG[img]||'';el.querySelector('.ct').textContent=t;el.querySelector('.cs').textContent=sub}
 function showCare(k){const C=CARE[k];if(!C)return;const el=$('care');careT&&clearTimeout(careT);careT=0;
  clearInterval(lunchT);lunchT=0;el.querySelector('.cn').textContent='';['grump','kit','banner','picker','ctl'].forEach(x=>$(x).hidden=true);
  if(k!=='toilet'&&k!=='lunch'){if((ST.phase==='room'||ST.phase==='next')&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}}
- careKind=k;el.className=k==='toilet'?'toilet':k==='lunch'?'lunch':k==='lunchDark'?'dark':'';careSet(C[0],C[1],C[2]);
- $('careOk').hidden=k==='toilet'||k==='lunch'||k==='lunchDark';$('careOn').hidden=k!=='lunchDark';
+ careKind=k;el.className=k==='toilet'?'toilet':k==='lunch'?'lunch':(k==='lunchDark'||k==='cap')?'dark':'';careSet(C[0],C[1],C[2]);
+ $('careOk').hidden=k==='toilet'||k==='lunch'||k==='lunchDark'||k==='cap';$('careOn').hidden=k!=='lunchDark'&&k!=='cap';
  if(k==='lunch'){let n=60;el.querySelector('.cn').textContent=n;say('One minute until lunch! First, go to the toilet.',300);lunchT=setInterval(()=>{n--;el.querySelector('.cn').textContent=n;const st=LUNCH.find(x=>x[0]===n);if(st){careSet(st[1],st[2],st[3]);sfx('ding');say(st[4],300)}if(n===10)say('10 seconds!',300);if(n<=0){clearInterval(lunchT);lunchT=0;if((ST.phase==='room'||ST.phase==='next')&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}showCare('lunchDark')}},1000);el.hidden=false;$('tv').classList.remove('dim');wakeScreen(70000);sfx('ding');changed();return}
- if(k==='lunchDark'){$('tv').classList.remove('dim');el.hidden=false;sfx('fanfare');say('Go eat! Sit at the table. See you after lunch, elves!',300);careT=setTimeout(()=>{if(careKind==='lunchDark')el.classList.add('black')},8000);changed();return}el.hidden=false;wakeScreen(70000);sfx('ding');say(C[1]+' '+C[2],600);
+ if(k==='lunchDark'||k==='cap'){$('tv').classList.remove('dim');el.hidden=false;sfx('fanfare');say(k==='cap'?'Great job, elves! That is enough cleaning for now. Time for a break!':'Go eat! Sit at the table. See you after lunch, elves!',300);careT=setTimeout(()=>{if(careKind==='lunchDark'||careKind==='cap')el.classList.add('black')},8000);changed();return}el.hidden=false;wakeScreen(70000);sfx('ding');say(C[1]+' '+C[2],600);
  if(k==='toilet')careT=setTimeout(hideCare,60000);changed()}
-function hideCare(){if(careKind===null)return;clearTimeout(careT);careT=0;clearInterval(lunchT);lunchT=0;$('care').hidden=true;careKind=null;
+function hideCare(){if(careKind===null)return;if(careKind==='cap')ST.sessMs=0;clearTimeout(careT);careT=0;clearInterval(lunchT);lunchT=0;$('care').hidden=true;careKind=null;
  if(careAuto&&ST.phase==='room'&&ST.paused){ST.paused=false;updateClock();sfx('ding');say("Welcome back, elves! Let's go!",600)}careAuto=false;wakeScreen(6000);changed()}
 function KITTEN(happy){const eyes=happy?'<path d="M104 150q16-18 32 0M164 150q16-18 32 0" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>':'<circle cx="120" cy="152" r="13" fill="#111"/><circle cx="180" cy="152" r="13" fill="#111"/><circle cx="124" cy="147" r="5" fill="#fff"/><circle cx="184" cy="147" r="5" fill="#fff"/><path d="M100 138l30-10M200 138l-30-10" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M112 168q-6 16 0 24q6-8 0-24z" fill="#7cc8ff" stroke="#2b8ad6" stroke-width="2"/>';
  const mouth=happy?'<path d="M134 184q8 10 16 0q8 10 16 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M142 190q8 16 16 0z" fill="#ff6b8b"/>':'<path d="M136 194q14-12 28 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>';
@@ -686,6 +696,8 @@ function tick(){
  const now=Date.now(),dt=Math.min(2000,now-lastT);lastT=now;
  if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null&&careKind===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;if(Math.random()<.6)kitty();else grumpy()}}if(PK===null&&careKind===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('kit').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
    if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
+ if(ST.phase==='room'&&!ST.paused&&careKind===null){ST.sessMs=(ST.sessMs||0)+dt;if(ST.sessMs>=(ST.capMin||30)*60000)showCare('cap')}
+ {const cl=Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)),tx='⏱ '+fmt(cl)+' left today';if($('pHouse').textContent!==tx)$('pHouse').textContent=tx}
  if((ST.phase==='room'||ST.phase==='next')&&ST.toilet!==false&&careKind===null){toiletMs+=dt;if(toiletMs>=toiletNext&&$('party').hidden){toiletMs=0;toiletNext=(22+Math.random()*16)*60000;showCare('toilet')}}
  if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
  {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden&&$('care').hidden&&$('kit').hidden;$('tv').classList.toggle('dim',on)}
@@ -721,7 +733,7 @@ async function completeRoom(){if(ST.phase!=='room')return;const r=ST.rooms[ST.cu
  renderTV();changed();
  if(!finished&&ST.phase==='next'){const n=ST.rooms[nextIdx()];say(`Next up, the ${n.name}! Starting in 20 seconds.`)}
 }
-function resetAll(){ST.rooms.forEach(r=>{r.status='todo';r.result=null;r.tasks.forEach(t=>{t.done=false;t.starred=false;t.who=[]})});ST.stars=0;ST.gold=0;ST.medal=0;ST.phase='home';ST.cur=-1;ST.paused=false;renderTV();changed()}
+function resetAll(){ST.sessMs=0;ST.rooms.forEach(r=>{r.status='todo';r.result=null;r.tasks.forEach(t=>{t.done=false;t.starred=false;t.who=[]})});ST.stars=0;ST.gold=0;ST.medal=0;ST.phase='home';ST.cur=-1;ST.paused=false;renderTV();changed()}
 function applyCfg(c){
  const old=ST.rooms;ST.rooms=c.rooms.map(n=>{const o=old.find(x=>x.name===n.name);const tasks=parseTasks(n.tasks).map(t=>{const ot=o&&o.tasks.find(x=>x.t===t.t);return{...t,done:ot?ot.done:false,starred:ot?ot.starred:false,who:ot&&ot.who?ot.who:[]}});
   return{name:n.name||'Room',emoji:n.emoji||'✨',min:Math.max(1,Math.min(60,+n.min||10)),on:n.on!==false,tasks,status:o?o.status:'todo',result:o?o.result:null}});
@@ -731,7 +743,7 @@ function applyCfg(c){
  if(typeof c.people==='string'){const ps=c.people.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5);if(ps.length)ST.people=ps}
  if(c.nudgeEvery)ST.nudgeEvery=Math.max(1,Math.min(5,+c.nudgeEvery));
  if(typeof c.autoNext==='boolean')ST.autoNext=c.autoNext;
- if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(c.brightSec)ST.brightSec=Math.max(5,Math.min(600,+c.brightSec));if(typeof c.dim==='boolean'){ST.dim=c.dim;if(!c.dim)$('tv').classList.remove('dim')}if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
+ if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(c.capMin)ST.capMin=Math.max(5,Math.min(240,+c.capMin));if(c.brightSec)ST.brightSec=Math.max(5,Math.min(600,+c.brightSec));if(typeof c.dim==='boolean'){ST.dim=c.dim;if(!c.dim)$('tv').classList.remove('dim')}if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
  ST.cfgV++;if(ST.phase==='room')planCues();renderTV();changed()}
 
 function cmd(m){
@@ -775,7 +787,7 @@ document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilit
 
 /* ---------- networking: TV side ---------- */
 const outs=new Set();
-const pub=()=>({type:'state',care:careKind,brightSec:ST.brightSec||30,people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+const pub=()=>({type:'state',care:careKind,capMin:ST.capMin||30,sessMs:ST.sessMs||0,brightSec:ST.brightSec||30,people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
  rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
 function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
 let CODE='';
@@ -806,10 +818,11 @@ function bootTV(){
  document.body.classList.add('tvmode');$('tv').hidden=false;load();addEventListener('resize',fit);fit();renderTV();
  const unlock=()=>{A();$('soundTip').hidden=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
  $('soundTip').onclick=e=>{e.stopPropagation();unlock();sfx('chime')};
- addEventListener('pointerdown',e=>{unlock();if(!$('setup').hidden||e.target.closest('#setup'))return;if(!$('ctl').hidden&&!e.target.closest('#ctl')){$('ctl').hidden=true;clearTimeout(ctlT);e.stopPropagation();e.preventDefault();return}if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden&&$('care').hidden)showCtl()},true);
+ addEventListener('pointerdown',e=>{unlock();if(!$('setup').hidden||e.target.closest('#setup'))return;if(!$('ctl').hidden&&!e.target.closest('#ctl')){$('ctl').hidden=true;clearTimeout(ctlT);e.stopPropagation();e.preventDefault();return}if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden&&$('care').hidden&&$('par').hidden)showCtl()},true);
+ $('parBtn').onclick=e=>{e.stopPropagation();$('ctl').hidden=true;$('par').hidden=false};$('par').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(!b){if(e.target.id==='par')$('par').hidden=true;return}$('par').hidden=true;if(b.dataset.k!=='close')cmd({cmd:'care',kind:b.dataset.k})};
  $('careOk').addEventListener('click',e=>{e.stopPropagation();hideCare()});$('careOn').addEventListener('click',e=>{e.stopPropagation();hideCare()});
  addEventListener('keydown',e=>{unlock();if(e.key==='Escape'){if(!$('setup').hidden){closeSetup();return}if(!$('ctl').hidden){$('ctl').hidden=true;return}}if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
- $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(c==='close'){$('ctl').hidden=true;clearTimeout(ctlT);return}showCtl();
+ $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(c==='close'){$('ctl').hidden=true;clearTimeout(ctlT);return}if(c==='par'){$('ctl').hidden=true;clearTimeout(ctlT);$('par').hidden=false;return}showCtl();
   if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
   else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup();else if(c==='fs')toggleFS()};
  $('pairClose').onclick=()=>$('pair').hidden=true;
@@ -843,7 +856,7 @@ addEventListener('popstate',()=>{if(!$('setup').hidden)closeSetup(true);$('ctl')
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
  root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">✕ Close: back to the TV screen</button></div>':''}
-  <div class="rmHead"><h2>🎄 Clean Fun remote</h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 4pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
   <div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
  const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
@@ -866,7 +879,7 @@ function Remote(root,send,overlay){
  });
  let draft=[];
  function collect(){set.querySelectorAll('.redit').forEach((el,i)=>{const d=draft[i];if(!d)return;d.emoji=el.querySelector('.fe').value.trim()||'✨';d.name=el.querySelector('.fn').value.trim()||'Room';d.on=el.querySelector('.fo').checked;d.tasks=el.querySelector('.ft').value})}
- function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,brightSec:+set.querySelector('#rBright').value,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
+ function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,brightSec:+set.querySelector('#rBright').value,capMin:+set.querySelector('#rCap').value,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
  function drawSet(keepOpen){
   const open=keepOpen||(set.querySelector('details')||{}).open;
   set.innerHTML=`<details ${open?'open':''}><summary>⚙️ Rooms, times and prize</summary>
@@ -882,6 +895,7 @@ function Remote(root,send,overlay){
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="rAuto" ${S.autoNext?'checked':''}>Start the next room by itself after 20 seconds</label>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="rDim" ${S.dim?'checked':''}>Dim the TV between reminders and rewards</label>
    <div class="mins" style="margin-top:6px"><span>Stay bright for</span><select class="rin" id="rBright" style="width:auto">${[15,30,45,60,90,120,180].map(n=>`<option value="${n}" ${n===(S.brightSec||30)?'selected':''}>${n}</option>`).join('')}</select><span>seconds after anything happens</span></div>
+   <h3>⏱ Cleaning limit</h3><div class="mins"><span>Stop and go dark after</span><select class="rin" id="rCap" style="width:auto">${[10,15,20,30,45,60,90,120].map(n=>`<option value="${n}" ${n===(S.capMin||30)?'selected':''}>${n}</option>`).join('')}</select><span>minutes of cleaning</span></div>
    <h3>👹 Grumpy monsters</h3><label class="chk"><input type="checkbox" id="rGr" ${S.grumpy?'checked':''}>Show monsters at random, and when no job is ticked for about</label>
    <div class="mins" style="margin-top:6px"><select class="rin" id="rGrM" style="width:auto">${[1,2,3,4,5,7,10].map(n=>`<option ${n===(S.grumpyMin||1)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
    <div style="margin-top:14px"><button class="rb go" data-a="save">💾 Save changes</button></div>
@@ -892,8 +906,8 @@ function Remote(root,send,overlay){
  }
  function drawLive(){
   const s=S;let h='';
-  h+=`<div class="rpar"><h3>🤫 Parent buttons (full screen on TV)</h3><div class="rg"><button class="rb" data-a="care" data-v="food">🍎 Hungry? Go eat</button><button class="rb" data-a="care" data-v="water">💧 Drink water</button><button class="rb" data-a="care" data-v="both">🍎💧 Eat and drink</button><button class="rb" data-a="care" data-v="toilet">🚽 Toilet break</button><button class="rb" data-a="care" data-v="lunch">🍽️ Lunch in 1 min</button></div></div>`;
-  if(s.care)h+=`<div class="rcare"><button class="rb go" style="min-height:72px;font-size:24px" data-a="care">${s.care==='toilet'?'✓ Hide toilet reminder':s.care==='lunch'?'✓ Cancel lunch countdown':s.care==='lunchDark'?'▶ Back from lunch: TV on':'✓ Back to the game'} (${CARE[s.care][0]} on TV)</button></div>`;
+  h+=`<div class="rpar"><h3>🤫 Parent buttons: show on the TV</h3><div class="rg"><button class="rb wide" data-a="care" data-v="lunch">🍽️ LUNCH in 1 min</button><button class="rb" data-a="care" data-v="food">🍎 Hungry</button><button class="rb" data-a="care" data-v="water">💧 Water</button><button class="rb" data-a="care" data-v="toilet">🚽 Toilet</button><button class="rb" data-a="care" data-v="both">🍎💧 Eat + drink</button></div><div class="small" style="color:#cfe;margin-top:8px">⏱ Cleaning today: ${fmt(s.sessMs||0)} of ${s.capMin||30} min</div></div>`;
+  if(s.care)h+=`<div class="rcare"><button class="rb go" style="min-height:72px;font-size:24px" data-a="care">${s.care==='toilet'?'✓ Hide toilet reminder':s.care==='lunch'?'✓ Cancel lunch countdown':s.care==='lunchDark'?'▶ Back from lunch: TV on':s.care==='cap'?'▶ Keep cleaning: another '+(s.capMin||30)+' min':'✓ Back to the game'}</button></div>`;
   if(s.phase==='room'){const r=s.rooms[s.cur];
    h+=`<div class="rcard"><div class="rnow"><span class="e">${esc(r.emoji)}</span><span class="n">${esc(r.name)}<br><span class="small">${s.paused?'⏸ Paused':s.left<0?'Over time: finish for a medal 🏅':'Beat the clock for fireworks 🎆'}</span></span><span class="rtime ${s.left<0?'over':''}" id="rTime">${fmt(s.left)}</span></div></div>
    <div class="rg"><button class="rb ${s.paused?'go':''}" data-a="pause">${s.paused?'▶ Resume':'⏸ Pause'}</button><button class="rb ok" data-a="done">✅ Room done!</button>
@@ -923,7 +937,7 @@ function Remote(root,send,overlay){
   si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
  }
  return{update(s){S=s;
-   const k=JSON.stringify([s.care,s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
+   const k=JSON.stringify([s.care,Math.floor((s.sessMs||0)/60000),s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
    if(k!==liveKey){liveKey=k;drawLive()}else{const t=root.querySelector('#rTime');if(t){t.textContent=fmt(s.left);t.classList.toggle('over',s.left<0)}const n=root.querySelector('#rNext');if(n)n.textContent=Math.ceil(s.nextIn/1000)}
    if(s.cfgV!==cfgV&&!editing){cfgV=s.cfgV;draft=s.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,tasks:r.tasks.map(t=>t.e+' '+t.t).join('\n')}));drawSet(false)}},
   conn(t,cls){const c=root.querySelector('#rConn');c.textContent=t;c.className='conn '+(cls||'')},
