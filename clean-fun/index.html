@@ -136,19 +136,39 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 /* grumpy storm cloud */
 #grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#8f9bd6,#4b5694 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:wob .5s ease-in-out infinite alternate}
 #grump[hidden]{display:none}
+#kit{position:absolute;inset:0;z-index:59;overflow:hidden;background:radial-gradient(circle at 70% 70%,#6b5aa8,#1d1840 80%);pointer-events:none}
+#kit[hidden]{display:none}#kit.safe{background:radial-gradient(circle at 70% 70%,#ffe08a,#ff9fc4 80%)}
+#kit .kt{position:absolute;left:0;right:0;top:40px;text-align:center;font:800 66px/1.08 "Baloo 2";color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.4);padding:0 40px}
+#kit.safe .kt{color:var(--ink);text-shadow:0 4px 0 rgba(255,255,255,.6)}
+#kit .kc{position:absolute;right:9%;bottom:40px;width:440px;animation:shiver .25s linear infinite alternate}
+#kit.safe .kc{animation:hop .5s ease-in-out infinite alternate}
+#kit .km{position:absolute;left:4%;bottom:30px;width:620px;animation:creep 5s ease-out both}
+#kit.safe .km{animation:flee 1.4s ease-in both}
+@keyframes shiver{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-40px)}}
+@keyframes creep{0%{transform:translateX(-110%) scale(.8)}20%{transform:translateX(-60%) scale(.85)}35%{transform:translateX(-60%) scale(.85)}70%{transform:translateX(-5%) scale(1)}80%{transform:translateX(-5%) scale(1.05)}100%{transform:translateX(12%) scale(1.12)}}
+@keyframes flee{0%{transform:translateX(12%) scale(1.1)}20%{transform:translateX(18%) translateY(-30px) scale(1.15) rotate(8deg)}100%{transform:translateX(-160%) scale(.4) rotate(-40deg);opacity:0}}
+#tv.port #kit .kt{font-size:58px;top:60px}#tv.port #kit .kc{width:440px;right:3%;bottom:120px}#tv.port #kit .km{width:560px;left:-6%;bottom:520px}
 #care{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;background:radial-gradient(circle,#fff6d8,#ffd166 75%);color:var(--ink);padding:40px}
 #care[hidden]{display:none}#care.toilet{background:radial-gradient(circle,#e6f6ff,#8fd3f4 75%)}
 #care .ce{font-size:230px;line-height:1;animation:wob 1.2s ease-in-out infinite alternate}
 #care .ct{font:800 96px/1.05 "Baloo 2"}#care .cs{font:700 46px/1.2 Nunito;max-width:1300px}
 #care .cb{font:800 38px "Baloo 2";border:0;border-radius:24px;padding:16px 40px;margin-top:14px;background:var(--pink);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #care .cb[hidden]{display:none}
+#care.lunch{background:radial-gradient(circle,#fff6d8,#ffb36b 75%)}#care .cn{font:800 150px/1 "Baloo 2";color:var(--pink)}#care .cn:empty{display:none}
+#care.dark{background:#05070d;color:#5d6577}#care.dark .ce{animation:none;opacity:.35}#care.dark .ct{font-size:72px}#care.dark .cs{font-size:38px}
+#care .cq{position:absolute;right:14px;bottom:12px;border:0;background:none;color:#fff;opacity:.12;font:800 22px Nunito;padding:10px}#care .cq[hidden]{display:none}
 #tv.port #care .ce{font-size:190px}#tv.port #care .ct{font-size:78px}#tv.port #care .cs{font-size:40px}
-.rhid{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;opacity:.35}.rhid .rb{width:auto;min-height:40px;font-size:16px;padding:4px 10px;box-shadow:none}
+.rpar{background:#2b3a55;border-radius:16px;padding:10px;margin:10px 0}.rpar h3{margin:0 0 8px;color:#fff}.rpar .rg{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .rcare{margin:8px 0}
-#grump .gc{width:620px}
+#grump .gc{width:900px;max-width:96%;animation:mpop .7s cubic-bezier(.2,1.6,.4,1) both,mshake .12s linear .7s 6}
+#grump.go{animation:mflash .6s ease-out both}
+@keyframes mpop{0%{transform:scale(.1) rotate(-20deg);opacity:0}60%{transform:scale(1.25) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes mshake{0%,100%{transform:translate(0,0)}25%{transform:translate(-14px,6px) rotate(-3deg)}75%{transform:translate(14px,-6px) rotate(3deg)}}
+@keyframes mflash{0%{background:#000}15%{background:#2a1240}100%{background:radial-gradient(circle,#8f9bd6,#4b5694 80%)}}
 #grump .gt{font:800 72px/1.05 "Baloo 2";color:#fff;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.35)}
 @keyframes wob{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
-#tv.port #grump .gc{width:560px}#tv.port #grump .gt{font-size:60px}
+#tv.port #grump .gc{width:820px}#tv.port #grump .gt{font-size:60px}
 /* credit picker */
 #picker{position:absolute;inset:0;z-index:65;background:rgba(0,0,0,.55);display:grid;place-items:center}
 #picker[hidden]{display:none}
@@ -264,7 +284,8 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
   <main id="app"></main>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
-  <div id="care" hidden><div class="ce"></div><div class="ct"></div><div class="cs"></div><button class="cb" id="careOk">✓ Back to the game</button></div>
+  <div id="kit" hidden><div class="kt"></div><div class="km"></div><div class="kc"></div></div>
+  <div id="care" hidden><div class="ce"></div><div class="ct"></div><div class="cs"></div><div class="cn"></div><button class="cb" id="careOk">✓ Back to the game</button><button class="cq" id="careOn" hidden>▶ on</button></div>
   <div id="party" hidden><div class="dim"></div><div id="pmsg"></div><div id="bunnies"></div></div>
   <canvas id="fx" width="1600" height="900"></canvas>
   <div id="soundTip">🔊 Tap here (or press OK) to turn on sounds</div>
@@ -275,6 +296,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <button class="tvb" data-c="next" id="cNext">▶ Next room</button>
     <button class="tvb" data-c="home">🏠 Rooms</button>
     <button class="tvb" data-c="setup">⚙️ Controls</button>
+    <button class="tvb" data-c="close">✕ Close</button>
     <button class="tvb" data-c="pair">📱 Phone remote</button>
     <button class="tvb" data-c="fs">⛶ Full screen</button>
   </div>
@@ -558,21 +580,40 @@ const MONSTERS=[[STORM,"Elves who don't help<br>won't get to play!","Uh oh! The 
  [DUST,"The Dust Monster loves<br>messy rooms! Tidy fast!","Oh no! The Dust Monster loves messy rooms. Tidy up fast and chase it away!"],
  [SOCK,"The Stinky Sock Monster<br>is watching! Get tidying!","The Stinky Sock Monster is watching! Get tidying, little elves!"]];
 let grumpT=null,lastMon=-1;
-function grumpy(k){const g=$('grump');if(k==null){do{k=Math.floor(Math.random()*MONSTERS.length)}while(k===lastMon&&MONSTERS.length>1)}lastMon=k;const M=MONSTERS[k];g.querySelector('.gc').innerHTML=M[0];g.querySelector('.gt').innerHTML=M[1];g.hidden=false;wakeScreen(6000);thunder();say(M[2],300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,2200)}
-const CARE={food:['🍎','Are you hungry?','Please go and eat something yummy, little elf! 🥪'],water:['💧','Are you drinking your water?','Please go and drink some water! 🥤'],both:['🍎💧','Snack and water time!','Are you hungry? Please go eat. Have you had your water? Please go drink!'],toilet:['🚽','Toilet break!','Do you need to go to the toilet? Go now, then wash your hands 🧼']};
-let careKind=null,careAuto=false,careT=0,toiletMs=0,toiletNext=(22+Math.random()*16)*60000;
+function grumpy(k){const g=$('grump');if(k==null){do{k=Math.floor(Math.random()*MONSTERS.length)}while(k===lastMon&&MONSTERS.length>1)}lastMon=k;const M=MONSTERS[k];g.querySelector('.gc').innerHTML=M[0];g.querySelector('.gt').innerHTML=M[1];g.classList.remove('go');void g.offsetWidth;g.classList.add('go');const c=g.querySelector('.gc');c.style.animation='none';void c.offsetWidth;c.style.animation='';g.hidden=false;$('tv').classList.remove('dim');wakeScreen(7000);thunder();say(M[2],300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,4000)}
+const CARE={food:['🍎','Are you hungry?','Please go and eat something yummy, little elf! 🥪'],water:['💧','Are you drinking your water?','Please go and drink some water! 🥤'],both:['🍎💧','Snack and water time!','Are you hungry? Please go eat. Have you had your water? Please go drink!'],toilet:['🚽','Toilet break!','Do you need to go to the toilet? Go now, then wash your hands 🧼'],lunch:['🍽️','1 minute until lunch!','Finish your job, go to the toilet 🚽 and wash your hands 🧼'],lunchDark:['🍽️','Lunch time 😋','Toilet 🚽 · Wash hands 🧼 · Eat up! See you after lunch, elves.']};
+let careKind=null,careAuto=false,careT=0,lunchT=0,toiletMs=0,toiletNext=(22+Math.random()*16)*60000;
 function showCare(k){const C=CARE[k];if(!C)return;const el=$('care');careT&&clearTimeout(careT);careT=0;
- if(k!=='toilet'){if(ST.phase==='room'&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}}
- careKind=k;el.className=k==='toilet'?'toilet':'';el.querySelector('.ce').textContent=C[0];el.querySelector('.ct').textContent=C[1];el.querySelector('.cs').textContent=C[2];
- $('careOk').hidden=k==='toilet';el.hidden=false;wakeScreen(70000);sfx('ding');say(C[1]+' '+C[2],600);
+ clearInterval(lunchT);lunchT=0;el.querySelector('.cn').textContent='';
+ if(k!=='toilet'&&k!=='lunch'){if((ST.phase==='room'||ST.phase==='next')&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}}
+ careKind=k;el.className=k==='toilet'?'toilet':k==='lunch'?'lunch':k==='lunchDark'?'dark':'';el.querySelector('.ce').textContent=C[0];el.querySelector('.ct').textContent=C[1];el.querySelector('.cs').textContent=C[2];
+ $('careOk').hidden=k==='toilet'||k==='lunch'||k==='lunchDark';$('careOn').hidden=k!=='lunchDark';
+ if(k==='lunch'){let n=60;el.querySelector('.cn').textContent=n;lunchT=setInterval(()=>{n--;el.querySelector('.cn').textContent=n;if(n===30)say('30 seconds until lunch! Toilet and wash your hands.',300);if(n===10)say('10 seconds!',300);if(n<=0){clearInterval(lunchT);lunchT=0;if((ST.phase==='room'||ST.phase==='next')&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}showCare('lunchDark')}},1000)}
+ if(k==='lunchDark'){$('tv').classList.remove('dim');el.hidden=false;sfx('ding');say('Lunch time! Go to the toilet, wash your hands, and eat up!',300);changed();return}el.hidden=false;wakeScreen(70000);sfx('ding');say(C[1]+' '+C[2],600);
  if(k==='toilet')careT=setTimeout(hideCare,60000);changed()}
-function hideCare(){if(careKind===null)return;clearTimeout(careT);careT=0;$('care').hidden=true;careKind=null;
+function hideCare(){if(careKind===null)return;clearTimeout(careT);careT=0;clearInterval(lunchT);lunchT=0;$('care').hidden=true;careKind=null;
  if(careAuto&&ST.phase==='room'&&ST.paused){ST.paused=false;updateClock();sfx('ding');say("Welcome back, elves! Let's go!",600)}careAuto=false;wakeScreen(6000);changed()}
+function KITTEN(happy){const eyes=happy?'<path d="M104 150q16-18 32 0M164 150q16-18 32 0" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>':'<circle cx="120" cy="152" r="13" fill="#111"/><circle cx="180" cy="152" r="13" fill="#111"/><circle cx="124" cy="147" r="5" fill="#fff"/><circle cx="184" cy="147" r="5" fill="#fff"/><path d="M100 138l30-10M200 138l-30-10" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M112 168q-6 16 0 24q6-8 0-24z" fill="#7cc8ff" stroke="#2b8ad6" stroke-width="2"/>';
+ const mouth=happy?'<path d="M134 184q8 10 16 0q8 10 16 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M142 190q8 16 16 0z" fill="#ff6b8b"/>':'<path d="M136 194q14-12 28 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>';
+ return `<svg viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round"><ellipse cx="150" cy="262" rx="88" ry="52" fill="#f6a85a"/><path d="M232 268q50-20 30-70" fill="none" stroke="#f6a85a" stroke-width="22" stroke-linecap="round"/><path d="M232 268q50-20 30-70" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" opacity=".0"/><path d="M76 132L70 66l52 34zM224 132l6-66-52 34z" fill="#f6a85a"/><circle cx="150" cy="160" r="78" fill="#f6a85a"/><path d="M118 98l8 22M150 92v24M182 98l-8 22" stroke="#d9823a" stroke-width="6"/></g>
+ <path d="M80 100Q150 30 222 100L240 40Q200 -6 120 20Z" fill="#e63946" stroke="#111" stroke-width="5" stroke-linejoin="round"/><rect x="72" y="92" width="158" height="26" rx="13" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="244" cy="38" r="18" fill="#fff" stroke="#111" stroke-width="5"/>
+ <circle cx="98" cy="186" r="13" fill="#ff9fb8" opacity=".8"/><circle cx="202" cy="186" r="13" fill="#ff9fb8" opacity=".8"/>${eyes}<path d="M142 172l8 8 8-8z" fill="#ff6b8b" stroke="#111" stroke-width="3" stroke-linejoin="round"/>${mouth}
+ <path d="M60 170h36M58 186l38-6M240 170h-36M242 186l-38-6" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg>`}
+let kitDanger=0,kitT=0;
+function kitty(k){const el=$('kit');if(k==null)k=Math.floor(Math.random()*MONSTERS.length);el.className='';el.querySelector('.kc').innerHTML=KITTEN(false);el.querySelector('.km').innerHTML=MONSTERS[k][0];
+ const km=el.querySelector('.km');km.style.animation='none';void km.offsetWidth;km.style.animation='';
+ el.querySelector('.kt').textContent='Oh no! A monster is coming to get Kitty! 😿';el.hidden=false;$('tv').classList.remove('dim');wakeScreen(9000);thunder();
+ say("Oh no! The grumpy monster is coming to get Kitty! Quick, help clean up to scare the monster away from the kitten!",300);
+ clearTimeout(kitT);kitT=setTimeout(()=>{el.querySelector('.kt').textContent='Help clean up to scare the monster away! 🧹';kitT=setTimeout(()=>el.hidden=true,3000)},3500);kitDanger=Date.now()}
+function kitSave(){const el=$('kit');kitDanger=0;if(!el.querySelector('.km').innerHTML)return;el.className='safe';el.querySelector('.kc').innerHTML=KITTEN(true);
+ const km=el.querySelector('.km');km.style.animation='none';void km.offsetWidth;km.style.animation='';
+ el.querySelector('.kt').textContent='Hooray! The monster ran away! Kitty is safe! 💕';el.hidden=false;$('tv').classList.remove('dim');wakeScreen(6000);sfx('ding');say('Hooray! You scared the monster away! Kitty is safe and happy!',500);
+ clearTimeout(kitT);kitT=setTimeout(()=>el.hidden=true,3500)}
 let idleMs=0,evMs=0,evNext=40000;const jitter=()=>((ST.nudgeEvery||1)*60000)*(0.5+Math.random()*0.8);
 let dimUntil=0;function wakeScreen(ms){dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
 const TEAM=['{n}, it\'s much more fun as a team! We all make the mess, and we all clean up!','Come on {n}! Let\'s tidy together. Teams are more fun!','{n}, everyone is helping! Join the team and win some stars!','We all make the mess, so we all clean up! Your turn, {n}!'];
 function teamNudge(){const sv=(ST.people||[]).map(n=>[n,sc(n)]);if(sv.length<2)return false;const lo=Math.min(...sv.map(x=>x[1])),hi=Math.max(...sv.map(x=>x[1]));if(lo===hi)return false;const low=sv.filter(x=>x[1]===lo).map(x=>x[0]);const n=low.length<2?low[0]:low.slice(0,-1).join(', ')+' and '+low[low.length-1];announce('🤝',pick(TEAM).replace('{n}',n));return true}
-function randomEvent(){if(Math.random()<.3&&teamNudge())return;if(Math.random()<.35&&ST.grumpy!==false)grumpy();else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
+function randomEvent(){if(Math.random()<.2&&teamNudge())return;if(Math.random()<.6&&ST.grumpy!==false){if(Math.random()<.5)kitty();else grumpy()}else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
 let partyUntil=0;
 function party(kind,room){
  const box=$('party'),m=$('pmsg');box.hidden=false;
@@ -630,11 +671,11 @@ function runCues(prev,now){for(const c of cues){const at=c.at*1000;if(prev>at&&n
 let lastT=Date.now(),lastSend=0,lastSave=0;
 function tick(){
  const now=Date.now(),dt=Math.min(2000,now-lastT);lastT=now;
- if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null&&careKind===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;grumpy()}}if(PK===null&&careKind===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
+ if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null&&careKind===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;if(Math.random()<.6)kitty();else grumpy()}}if(PK===null&&careKind===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('kit').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
    if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
  if((ST.phase==='room'||ST.phase==='next')&&ST.toilet!==false&&careKind===null){toiletMs+=dt;if(toiletMs>=toiletNext&&$('party').hidden){toiletMs=0;toiletNext=(22+Math.random()*16)*60000;showCare('toilet')}}
  if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
- {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden&&$('care').hidden;$('tv').classList.toggle('dim',on)}
+ {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden&&$('care').hidden&&$('kit').hidden;$('tv').classList.toggle('dim',on)}
  if(now-lastSend>1000){broadcast();lastSend=now}
  if(now-lastSave>4000){save();lastSave=now}
 }
@@ -652,7 +693,7 @@ function toggleWho(ri,ti,n){const r=ST.rooms[ri];if(!r||!r.tasks[ti]||!(ST.peopl
  if(!t.done){toggleTask(ri,ti,n);return}
  if(ST.phase==='room'&&ri===ST.cur){renderTasks();tinyReward(document.querySelector(`.task[data-t="${ti}"]`),n);say('Well done '+n+'!',500)}
  header();changed()}
-function toggleTask(ri,ti,who){const r=ST.rooms[ri];if(!r||!r.tasks[ti])return;const t=r.tasks[ti];t.done=!t.done;if(!t.done)t.who=[];else idleMs=0;
+function toggleTask(ri,ti,who){const r=ST.rooms[ri];if(!r||!r.tasks[ti])return;const t=r.tasks[ti];t.done=!t.done;if(!t.done)t.who=[];else{idleMs=0;if(kitDanger&&Date.now()-kitDanger<120000){kitDanger=0;setTimeout(kitSave,900)}}
  if(t.done&&!t.starred){t.starred=true;ST.stars++;}
  if(ST.phase==='room'&&ri===ST.cur){renderTasks();if(t.done){const el=document.querySelector(`.task[data-t="${ti}"]`);tinyReward(el,who);say(who?`Well done ${who}! ${t.t}!`:pick(CHEERS)+' '+t.t+'!',600)}
   if(r.tasks.length&&r.tasks.every(x=>x.done))setTimeout(maybeComplete,3500)}
@@ -699,6 +740,7 @@ function cmd(m){
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
   case 'champ':party('champ').then(()=>party('thanks'));break;
   case 'grumpy':grumpy();break;
+  case 'kitty':kitty();break;
   case 'care':if(m.kind)showCare(m.kind);else hideCare();break;
   case 'team':if(!teamNudge())announce('🤝',"It's much more fun as a team! We all make the mess, and we all clean up!");break;
   case 'motive':{const n=pick(MOTIVE);announce(n[0],n[1]);break}
@@ -751,10 +793,10 @@ function bootTV(){
  document.body.classList.add('tvmode');$('tv').hidden=false;load();addEventListener('resize',fit);fit();renderTV();
  const unlock=()=>{A();$('soundTip').hidden=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
  $('soundTip').onclick=e=>{e.stopPropagation();unlock();sfx('chime')};
- addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden)showCtl()},true);
- $('careOk').addEventListener('click',e=>{e.stopPropagation();hideCare()});
- addEventListener('keydown',e=>{unlock();if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
- $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;showCtl();
+ addEventListener('pointerdown',e=>{unlock();if(!$('setup').hidden||e.target.closest('#setup'))return;if(!$('ctl').hidden&&!e.target.closest('#ctl')){$('ctl').hidden=true;clearTimeout(ctlT);e.stopPropagation();e.preventDefault();return}if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden&&$('care').hidden)showCtl()},true);
+ $('careOk').addEventListener('click',e=>{e.stopPropagation();hideCare()});$('careOn').addEventListener('click',e=>{e.stopPropagation();hideCare()});
+ addEventListener('keydown',e=>{unlock();if(e.key==='Escape'){if(!$('setup').hidden){closeSetup();return}if(!$('ctl').hidden){$('ctl').hidden=true;return}}if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
+ $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(c==='close'){$('ctl').hidden=true;clearTimeout(ctlT);return}showCtl();
   if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
   else if(c==='pair'){$('pair').hidden=false;renderPairInfo()}else if(c==='setup')openSetup();else if(c==='fs')toggleFS()};
  $('pairClose').onclick=()=>$('pair').hidden=true;
@@ -780,13 +822,14 @@ function drawPicker(){if(!PK)return;const r=ST.rooms[PK.ri],t=r&&r.tasks[PK.ti];
  $('pkTick').textContent=t.done?'↩ Untick job':'✓ Tick, no names';}
 function closePicker(){const was=!!PK;PK=null;$('picker').hidden=true;if(was)setTimeout(maybeComplete,600)}
 function maybeComplete(){if(PK||ST.phase!=='room')return;const r=ST.rooms[ST.cur];if(r&&r.tasks.length&&r.tasks.every(x=>x.done))completeRoom()}
-function openSetup(){$('setup').hidden=false;localRemote=Remote($('rm'),m=>cmd(m),true);localRemote.update(pub());$('ctl').hidden=true}
-function closeSetup(){$('setup').hidden=true;localRemote=null}
+function openSetup(){if($('setup').hidden)try{history.pushState({setup:1},'')}catch(e){}$('setup').hidden=false;localRemote=Remote($('rm'),m=>cmd(m),true);localRemote.update(pub());$('ctl').hidden=true}
+function closeSetup(fromPop){if($('setup').hidden)return;$('setup').hidden=true;localRemote=null;if(fromPop!==true&&history.state&&history.state.setup)history.back()}
+addEventListener('popstate',()=>{if(!$('setup').hidden)closeSetup(true);$('ctl').hidden=true});
 
 /* ================= REMOTE UI (phone, or overlay on TV device) ================= */
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
- root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">⬅ Back to the TV screen</button></div>':''}
+ root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">✕ Close: back to the TV screen</button></div>':''}
   <div class="rmHead"><h2>🎄 Clean Fun remote</h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
   <div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
@@ -797,7 +840,7 @@ function Remote(root,send,overlay){
   else if(a==='pause')send({cmd:S.paused?'resume':'pause'});else if(a==='add')send({cmd:'add',ms:+v*60000});
   else if(a==='done')send({cmd:'done'});else if(a==='home')send({cmd:'home'});else if(a==='next')send({cmd:'next'});else if(a==='hold')send({cmd:'pause'});
   else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
-  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='motive')send({cmd:'motive'});else if(a==='team')send({cmd:'team'});
+  else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='kitty')send({cmd:'kitty'});else if(a==='motive')send({cmd:'motive'});else if(a==='team')send({cmd:'team'});
   else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
   else if(a==='care')send({cmd:'care',kind:v||null});
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
@@ -835,11 +878,12 @@ function Remote(root,send,overlay){
  }
  function drawLive(){
   const s=S;let h='';
-  if(s.care)h+=`<div class="rcare"><button class="rb go" style="min-height:72px;font-size:24px" data-a="care">✓ ${s.care==='toilet'?'Hide toilet reminder':'Back to the game'} (${CARE[s.care][0]} on TV)</button></div>`;
+  h+=`<div class="rpar"><h3>🤫 Parent buttons (full screen on TV)</h3><div class="rg"><button class="rb" data-a="care" data-v="food">🍎 Hungry? Go eat</button><button class="rb" data-a="care" data-v="water">💧 Drink water</button><button class="rb" data-a="care" data-v="both">🍎💧 Eat and drink</button><button class="rb" data-a="care" data-v="toilet">🚽 Toilet break</button><button class="rb" data-a="care" data-v="lunch">🍽️ Lunch in 1 min</button></div></div>`;
+  if(s.care)h+=`<div class="rcare"><button class="rb go" style="min-height:72px;font-size:24px" data-a="care">${s.care==='toilet'?'✓ Hide toilet reminder':s.care==='lunch'?'✓ Cancel lunch countdown':s.care==='lunchDark'?'▶ Back from lunch: TV on':'✓ Back to the game'} (${CARE[s.care][0]} on TV)</button></div>`;
   if(s.phase==='room'){const r=s.rooms[s.cur];
    h+=`<div class="rcard"><div class="rnow"><span class="e">${esc(r.emoji)}</span><span class="n">${esc(r.name)}<br><span class="small">${s.paused?'⏸ Paused':s.left<0?'Over time: finish for a medal 🏅':'Beat the clock for fireworks 🎆'}</span></span><span class="rtime ${s.left<0?'over':''}" id="rTime">${fmt(s.left)}</span></div></div>
    <div class="rg"><button class="rb ${s.paused?'go':''}" data-a="pause">${s.paused?'▶ Resume':'⏸ Pause'}</button><button class="rb ok" data-a="done">✅ Room done!</button>
-   <button class="rb" data-a="add" data-v="2">+2 min</button><button class="rb" data-a="add" data-v="-1">−1 min</button></div>
+   <button class="rb" data-a="add" data-v="2">+2 min</button><button class="rb" data-a="add" data-v="-2">−2 min</button></div>
    <h3>Tap the names of who cleaned each job ⭐<br><span class="small">Tap a name again to take the star back. Tap several names to share.</span></h3>
    ${r.tasks.map((t,i)=>`<button class="rb rtask ${t.done?'d':''}" data-a="task" data-v="${s.cur},${i}"><span class="e">${esc(t.e)}</span><span class="l">${esc(t.t)}</span><span class="c">${t.done?'✓':''}</span></button><div class="rwho">${s.people.map((n,k)=>{const c=PCOL[k%PCOL.length],on=t.who.includes(n);return `<button data-a="who" data-v="${s.cur},${i},${k}" class="${on?'on':''}" style="color:${c};${on?'background:'+c:''}">${on?'✓ ':''}${esc(n)}</button>`}).join('')}</div>`).join('')}
    <div style="margin-top:8px"><button class="rb off" data-a="home">🏠 Back to all rooms</button></div>`}
@@ -856,10 +900,10 @@ function Remote(root,send,overlay){
    ${s.wakeOk===false?'<div class="small">This TV browser cannot keep the screen on by itself.</div>':''}
    <h3>📣 Say something on the TV</h3>
    <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
-   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button><button class="rb" data-a="team">🤝 Team reminder (lowest score)</button></div>
+   <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="kitty">🐱 Monster chases kitten</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button><button class="rb" data-a="team">🤝 Team reminder (lowest score)</button></div>
    <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>
    <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>
-   <div class="rhid"><button class="rb" data-a="care" data-v="food" title="Hungry">🍎</button><button class="rb" data-a="care" data-v="water" title="Water">💧</button><button class="rb" data-a="care" data-v="both" title="Eat and drink">🍎💧</button><button class="rb" data-a="care" data-v="toilet" title="Toilet">🚽</button></div>`;
+`;
   const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
   live.innerHTML=yl(h);const si=root.querySelector('#rSay');si.value=sayVal;if(hadFocus)si.focus();
   si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
