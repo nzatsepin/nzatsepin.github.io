@@ -136,6 +136,15 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 /* grumpy storm cloud */
 #grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#8f9bd6,#4b5694 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:wob .5s ease-in-out infinite alternate}
 #grump[hidden]{display:none}
+#care{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;background:radial-gradient(circle,#fff6d8,#ffd166 75%);color:var(--ink);padding:40px}
+#care[hidden]{display:none}#care.toilet{background:radial-gradient(circle,#e6f6ff,#8fd3f4 75%)}
+#care .ce{font-size:230px;line-height:1;animation:wob 1.2s ease-in-out infinite alternate}
+#care .ct{font:800 96px/1.05 "Baloo 2"}#care .cs{font:700 46px/1.2 Nunito;max-width:1300px}
+#care .cb{font:800 38px "Baloo 2";border:0;border-radius:24px;padding:16px 40px;margin-top:14px;background:var(--pink);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#care .cb[hidden]{display:none}
+#tv.port #care .ce{font-size:190px}#tv.port #care .ct{font-size:78px}#tv.port #care .cs{font-size:40px}
+.rhid{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;opacity:.35}.rhid .rb{width:auto;min-height:40px;font-size:16px;padding:4px 10px;box-shadow:none}
+.rcare{margin:8px 0}
 #grump .gc{width:620px}
 #grump .gt{font:800 72px/1.05 "Baloo 2";color:#fff;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.35)}
 @keyframes wob{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
@@ -255,6 +264,7 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
   <main id="app"></main>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
+  <div id="care" hidden><div class="ce"></div><div class="ct"></div><div class="cs"></div><button class="cb" id="careOk">✓ Back to the game</button></div>
   <div id="party" hidden><div class="dim"></div><div id="pmsg"></div><div id="bunnies"></div></div>
   <canvas id="fx" width="1600" height="900"></canvas>
   <div id="soundTip">🔊 Tap here (or press OK) to turn on sounds</div>
@@ -549,6 +559,15 @@ const MONSTERS=[[STORM,"Elves who don't help<br>won't get to play!","Uh oh! The 
  [SOCK,"The Stinky Sock Monster<br>is watching! Get tidying!","The Stinky Sock Monster is watching! Get tidying, little elves!"]];
 let grumpT=null,lastMon=-1;
 function grumpy(k){const g=$('grump');if(k==null){do{k=Math.floor(Math.random()*MONSTERS.length)}while(k===lastMon&&MONSTERS.length>1)}lastMon=k;const M=MONSTERS[k];g.querySelector('.gc').innerHTML=M[0];g.querySelector('.gt').innerHTML=M[1];g.hidden=false;wakeScreen(6000);thunder();say(M[2],300);clearTimeout(grumpT);grumpT=setTimeout(()=>g.hidden=true,2200)}
+const CARE={food:['🍎','Are you hungry?','Please go and eat something yummy, little elf! 🥪'],water:['💧','Are you drinking your water?','Please go and drink some water! 🥤'],both:['🍎💧','Snack and water time!','Are you hungry? Please go eat. Have you had your water? Please go drink!'],toilet:['🚽','Toilet break!','Do you need to go to the toilet? Go now, then wash your hands 🧼']};
+let careKind=null,careAuto=false,careT=0,toiletMs=0,toiletNext=(22+Math.random()*16)*60000;
+function showCare(k){const C=CARE[k];if(!C)return;const el=$('care');careT&&clearTimeout(careT);careT=0;
+ if(k!=='toilet'){if(ST.phase==='room'&&!ST.paused){ST.paused=true;careAuto=true;updateClock()}}
+ careKind=k;el.className=k==='toilet'?'toilet':'';el.querySelector('.ce').textContent=C[0];el.querySelector('.ct').textContent=C[1];el.querySelector('.cs').textContent=C[2];
+ $('careOk').hidden=k==='toilet';el.hidden=false;wakeScreen(70000);sfx('ding');say(C[1]+' '+C[2],600);
+ if(k==='toilet')careT=setTimeout(hideCare,60000);changed()}
+function hideCare(){if(careKind===null)return;clearTimeout(careT);careT=0;$('care').hidden=true;careKind=null;
+ if(careAuto&&ST.phase==='room'&&ST.paused){ST.paused=false;updateClock();sfx('ding');say("Welcome back, elves! Let's go!",600)}careAuto=false;wakeScreen(6000);changed()}
 let idleMs=0,evMs=0,evNext=40000;const jitter=()=>((ST.nudgeEvery||1)*60000)*(0.5+Math.random()*0.8);
 let dimUntil=0;function wakeScreen(ms){dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
 const TEAM=['{n}, it\'s much more fun as a team! We all make the mess, and we all clean up!','Come on {n}! Let\'s tidy together. Teams are more fun!','{n}, everyone is helping! Join the team and win some stars!','We all make the mess, so we all clean up! Your turn, {n}!'];
@@ -611,10 +630,11 @@ function runCues(prev,now){for(const c of cues){const at=c.at*1000;if(prev>at&&n
 let lastT=Date.now(),lastSend=0,lastSave=0;
 function tick(){
  const now=Date.now(),dt=Math.min(2000,now-lastT);lastT=now;
- if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;grumpy()}}if(PK===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
+ if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null&&careKind===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;grumpy()}}if(PK===null&&careKind===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
    if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
+ if((ST.phase==='room'||ST.phase==='next')&&ST.toilet!==false&&careKind===null){toiletMs+=dt;if(toiletMs>=toiletNext&&$('party').hidden){toiletMs=0;toiletNext=(22+Math.random()*16)*60000;showCare('toilet')}}
  if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
- {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden;$('tv').classList.toggle('dim',on)}
+ {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden&&$('care').hidden;$('tv').classList.toggle('dim',on)}
  if(now-lastSend>1000){broadcast();lastSend=now}
  if(now-lastSave>4000){save();lastSave=now}
 }
@@ -679,6 +699,7 @@ function cmd(m){
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
   case 'champ':party('champ').then(()=>party('thanks'));break;
   case 'grumpy':grumpy();break;
+  case 'care':if(m.kind)showCare(m.kind);else hideCare();break;
   case 'team':if(!teamNudge())announce('🤝',"It's much more fun as a team! We all make the mess, and we all clean up!");break;
   case 'motive':{const n=pick(MOTIVE);announce(n[0],n[1]);break}
   case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
@@ -699,7 +720,7 @@ document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilit
 
 /* ---------- networking: TV side ---------- */
 const outs=new Set();
-const pub=()=>({type:'state',people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+const pub=()=>({type:'state',care:careKind,people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
  rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
 function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
 let CODE='';
@@ -731,6 +752,7 @@ function bootTV(){
  const unlock=()=>{A();$('soundTip').hidden=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
  $('soundTip').onclick=e=>{e.stopPropagation();unlock();sfx('chime')};
  addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('button')&&$('pair').hidden&&$('picker').hidden)showCtl()},true);
+ $('careOk').addEventListener('click',e=>{e.stopPropagation();hideCare()});
  addEventListener('keydown',e=>{unlock();if(e.key==='f'||e.key==='F')toggleFS();if(e.key===' '&&ST.phase==='room'){e.preventDefault();cmd({cmd:ST.paused?'resume':'pause'})}else if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp')showCtl()});
  $('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;showCtl();
   if(c==='pause')cmd({cmd:ST.paused?'resume':'pause'});else if(c==='add')cmd({cmd:'add',ms:120000});else if(c==='done')cmd({cmd:'done'});else if(c==='next')cmd({cmd:'next'});else if(c==='home')cmd({cmd:'home'});
@@ -777,6 +799,7 @@ function Remote(root,send,overlay){
   else if(a==='wake')send({cmd:'wake',on:!S.wake});else if(a==='sound')send({cmd:'sound',on:!S.sound});else if(a==='voice')send({cmd:'voice',on:!S.voice});
   else if(a==='nudge')send({cmd:'nudge'});else if(a==='tiny')send({cmd:'test',kind:'tiny'});else if(a==='big')send({cmd:'test',kind:'big'});else if(a==='champ')send({cmd:'champ'});else if(a==='grumpy')send({cmd:'grumpy'});else if(a==='motive')send({cmd:'motive'});else if(a==='team')send({cmd:'team'});
   else if(a==='say'){const i=root.querySelector('#rSay');if(i.value.trim()){send({cmd:'say',text:i.value.trim()});i.value=''}}
+  else if(a==='care')send({cmd:'care',kind:v||null});
   else if(a==='sayq')send({cmd:'say',text:b.textContent});
   else if(a==='reset'){if(confirm('Start a new clean-up? This clears all ticks, stars and trophies.'))send({cmd:'reset'})}
   else if(a==='phonewake')phoneWake(b);
@@ -812,6 +835,7 @@ function Remote(root,send,overlay){
  }
  function drawLive(){
   const s=S;let h='';
+  if(s.care)h+=`<div class="rcare"><button class="rb go" style="min-height:72px;font-size:24px" data-a="care">✓ ${s.care==='toilet'?'Hide toilet reminder':'Back to the game'} (${CARE[s.care][0]} on TV)</button></div>`;
   if(s.phase==='room'){const r=s.rooms[s.cur];
    h+=`<div class="rcard"><div class="rnow"><span class="e">${esc(r.emoji)}</span><span class="n">${esc(r.name)}<br><span class="small">${s.paused?'⏸ Paused':s.left<0?'Over time: finish for a medal 🏅':'Beat the clock for fireworks 🎆'}</span></span><span class="rtime ${s.left<0?'over':''}" id="rTime">${fmt(s.left)}</span></div></div>
    <div class="rg"><button class="rb ${s.paused?'go':''}" data-a="pause">${s.paused?'▶ Resume':'⏸ Pause'}</button><button class="rb ok" data-a="done">✅ Room done!</button>
@@ -834,13 +858,14 @@ function Remote(root,send,overlay){
    <div class="rg" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="rSay" placeholder="Type a message…"><button class="rb go" style="width:auto;padding:0 18px" data-a="say">Say</button></div>
    <div class="rg" style="margin-top:8px"><button class="rb" data-a="sayq">🧼 Have you washed your hands?</button><button class="rb" data-a="sayq">🧝 Are you wearing your elf clothes?</button><button class="rb" data-a="sayq">🎅 Santa Daddy will be so happy!</button><button class="rb" data-a="nudge">🎲 Random reminder</button><button class="rb" data-a="grumpy">👹 Monster now</button><button class="rb" data-a="motive">💕 Help Mummy reminder</button><button class="rb" data-a="team">🤝 Team reminder (lowest score)</button></div>
    <h3>Try the rewards</h3><div class="rg"><button class="rb" data-a="tiny">✨ Tiny reward</button><button class="rb" data-a="big">🎆 Big reward</button></div>
-   <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>`;
+   <div style="margin-top:10px"><button class="rb go" data-a="champ">👑 Crown the star champion now</button></div>
+   <div class="rhid"><button class="rb" data-a="care" data-v="food" title="Hungry">🍎</button><button class="rb" data-a="care" data-v="water" title="Water">💧</button><button class="rb" data-a="care" data-v="both" title="Eat and drink">🍎💧</button><button class="rb" data-a="care" data-v="toilet" title="Toilet">🚽</button></div>`;
   const ae=document.activeElement,sayVal=(root.querySelector('#rSay')||{}).value||'',hadFocus=ae&&ae.id==='rSay';
   live.innerHTML=yl(h);const si=root.querySelector('#rSay');si.value=sayVal;if(hadFocus)si.focus();
   si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();root.querySelector('[data-a=say]').click()}};
  }
  return{update(s){S=s;
-   const k=JSON.stringify([s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
+   const k=JSON.stringify([s.care,s.phase,s.cur,s.paused,s.left<0,s.wake,s.sound,s.voice,s.stars,s.gold,s.medal,s.cfgV,s.unlocked,s.score,s.rooms.map(r=>[r.status,r.result,r.tasks.map(t=>[t.done,t.who])]),phoneWl?1:0]);
    if(k!==liveKey){liveKey=k;drawLive()}else{const t=root.querySelector('#rTime');if(t){t.textContent=fmt(s.left);t.classList.toggle('over',s.left<0)}const n=root.querySelector('#rNext');if(n)n.textContent=Math.ceil(s.nextIn/1000)}
    if(s.cfgV!==cfgV&&!editing){cfgV=s.cfgV;draft=s.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,tasks:r.tasks.map(t=>t.e+' '+t.t).join('\n')}));drawSet(false)}},
   conn(t,cls){const c=root.querySelector('#rConn');c.textContent=t;c.className='conn '+(cls||'')},
