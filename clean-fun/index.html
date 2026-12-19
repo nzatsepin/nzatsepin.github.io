@@ -20,7 +20,7 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #tv{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;display:flex;flex-direction:column;color:var(--on);font:24px/1.35 Nunito,system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#14807e,var(--bg) 60%)}
 #tv h1,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 #tv header{display:flex;align-items:center;gap:10px;height:96px;padding:0 44px;flex:none}
-#tv header h1{font-size:44px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tv header h1{font-size:44px;flex:1 0 auto;white-space:nowrap}
 .pill{font:800 27px "Baloo 2",sans-serif;background:rgba(255,255,255,.16);border-radius:16px;padding:6px 14px;white-space:nowrap}
 .tvb{font:800 24px "Baloo 2",sans-serif;border:0;border-radius:18px;min-height:56px;padding:6px 22px;color:var(--ink);background:var(--paper);box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .tvb.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
@@ -30,7 +30,8 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 
 /* home board */
 .home{flex:1;display:flex;flex-direction:column;gap:22px;min-height:0;padding-top:8px}
-.rooms{flex:1;display:grid;gap:22px;min-height:0}
+.rooms{flex:1;display:grid;gap:22px;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.rooms.two .tile{gap:4px;padding:10px}.rooms.two .tile .e{font-size:72px}.rooms.two .tile b{font-size:32px}.rooms.two .tile small{font-size:20px}.rooms.two .pips i{width:16px;height:16px}.rooms.two .tile .badge{font-size:56px;top:-10px}
 .tile{position:relative;background:var(--card);color:var(--ink);border:0;border-radius:30px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 0 rgba(0,0,0,.25);text-align:center;font:inherit}
 .tile .e{font-size:110px;line-height:1}
 .tile b{font:800 38px/1.05 "Baloo 2",sans-serif}
@@ -68,13 +69,15 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 .tasks{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:18px;min-height:0}
 .task{position:relative;background:var(--paper);color:var(--ink);border-radius:28px;display:flex;align-items:center;gap:20px;padding:10px 26px;box-shadow:0 10px 0 rgba(0,0,0,.22);font:800 38px/1.1 "Baloo 2";border:0;text-align:left;cursor:pointer}
 .task .te{font-size:72px;line-height:1;flex:none}
-.task .tl{flex:1}
+.task .tl{flex:1;overflow-wrap:anywhere}
+.task .tt{display:block}
+.tasks.many .task{font-size:31px;gap:14px;padding:8px 18px}.tasks.many .task .te{font-size:58px}.tasks.many .task .tk{width:58px;height:58px;font-size:36px;border-width:6px}
 .task .tk{flex:none;width:74px;height:74px;border-radius:50%;border:7px solid rgba(0,0,0,.2);display:grid;place-items:center;font-size:48px;color:#fff}
-.task .who{position:absolute;left:26px;bottom:8px;display:flex;gap:6px}
+.task .who{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;text-decoration:none}
 .task .who i{font:800 20px Nunito;font-style:normal;color:#fff;border-radius:10px;padding:1px 10px}
 .task.d{background:#c9f2d9}
 .task.d .tk{background:var(--green);border-color:var(--green)}
-.task.d .tl{text-decoration:line-through;text-decoration-thickness:4px;opacity:.6}
+.task.d .tt{text-decoration:line-through;text-decoration-thickness:4px;opacity:.6}
 .rfoot{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:14px}
 .board{display:flex;gap:12px}
 .board>span{font:800 32px "Baloo 2";color:#fff;border-radius:20px;padding:4px 16px;display:flex;align-items:center;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.2)}
@@ -204,9 +207,12 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
 #tv.port .roomv{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
 #tv.port .clock{grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:10px 24px;padding:20px}
 #tv.port .clock .remo{font-size:90px}#tv.port .ring{width:300px;height:300px}
-#tv.port .rfoot{grid-template-columns:1fr}
+#tv.port .task{font-size:40px;padding:8px 24px}#tv.port .task .te{font-size:60px}#tv.port .task .tk{width:62px;height:62px}
 #tv.port .board{flex-wrap:wrap}
 #tv.port #pmsg .t{font-size:70px}
+#tv.port #banner{left:30px;right:30px;transform:none;max-width:none}
+#tv.port #ctl{flex-wrap:wrap}
+#tv.port .rooms.two .tile .e{font-size:110px}#tv.port .rooms.two .tile b{font-size:40px}#tv.port .rooms.two .tile small{font-size:24px}
 #tv.port #picker .panel,#tv.port #pair .panel{width:800px}
 #tv.port #pair .panel{grid-template-columns:1fr;justify-items:center}
 @media(prefers-reduced-motion:reduce){.bun,.bunw,.peek,.plus,#pmsg .e{animation-duration:.01s}}
@@ -349,7 +355,7 @@ let SW=1600,SH=900;
 function fit(){const tv=$('tv'),de=document.documentElement,vw=de.clientWidth||innerWidth,vh=de.clientHeight||innerHeight,port=vh>vw*1.1;
  SW=port?860:1600;SH=port?Math.max(1500,Math.round(SW*vh/vw)):900;scale=Math.min(vw/SW,vh/SH);
  tv.style.width=SW+'px';tv.style.height=SH+'px';tv.classList.toggle('port',port);const c=$('fx');if(c.width!==SW||c.height!==SH){c.width=SW;c.height=SH;c.style.width=SW+'px';c.style.height=SH+'px'}
- tv.style.transform=`translate(-50%,-50%) scale(${scale})`}
+ tv.style.transform=`translate(-50%,-50%) scale(${scale})`;if(fit.port!==port){fit.port=port;if(typeof ST!=='undefined'&&ST.phase==='room'&&$('tasks'))renderTasks()}}
 
 let lastSc={};
 function boardHTML(){const now={};const h=(ST.people||[]).map(n=>{const v=sc(n);now[n]=v;const bump=lastSc[n]!==undefined&&v>lastSc[n];return `<span class="${v?'':'z'} ${bump?'bump':''}" style="background:${pcol(n)}">${esc(n)}&nbsp;⭐${v}</span>`}).join('');lastSc=now;return yl(h)}
@@ -371,7 +377,7 @@ function renderHome(){
  else if(ST.phase==='next'&&!ST.paused)hint=`Next up: <span class="n">${esc(ST.rooms[nx].emoji)} ${esc(ST.rooms[nx].name)}</span> starts in <span class="n" id="nextIn">${Math.ceil(ST.nextIn/1000)}</span>…`;
  else hint=`Next up: <span class="n">${esc(ST.rooms[nx].emoji)} ${esc(ST.rooms[nx].name)}</span> · ${ST.rooms[nx].min} minutes`;
  $('app').innerHTML=yl(`<div class="home">
-  <div class="rooms" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${rs.map(([r,i])=>`
+  <div class="rooms ${rs.length>cols?'two':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${rs.map(([r,i])=>`
    <button class="tile ${r.status==='done'?'done':''} ${i===nx?'next':''}" data-r="${i}">
     ${r.result?`<span class="badge">${r.result==='gold'?'🏆':'🏅'}</span>`:''}
     <span class="e">${esc(r.emoji)}</span><b>${esc(r.name)}</b><small>${r.status==='done'?'Done!':r.min+' minutes'}</small>
@@ -404,8 +410,8 @@ function renderRoom(){
 }
 function renderTasks(){
  const r=ST.rooms[ST.cur],el=$('tasks');if(!el)return;
- el.style.gridTemplateColumns=r.tasks.length<=3?'1fr':'1fr 1fr';
- el.innerHTML=yl(r.tasks.map((t,i)=>`<button class="task ${t.done?'d':''}" data-t="${i}"><span class="te">${esc(t.e)}</span><span class="tl">${esc(t.t)}</span><span class="tk">${t.done?'✓':''}</span>${(t.who||[]).length?`<span class="who">${t.who.map(n=>`<i style="background:${pcol(n)}">${esc(n)}</i>`).join('')}</span>`:''}</button>`).join(''));
+ const port=$('tv').classList.contains('port');el.style.gridTemplateColumns=(r.tasks.length<=3||port)?'1fr':'1fr 1fr';el.classList.toggle('many',r.tasks.length>4&&!port);
+ el.innerHTML=yl(r.tasks.map((t,i)=>`<button class="task ${t.done?'d':''}" data-t="${i}"><span class="te">${esc(t.e)}</span><span class="tl"><span class="tt">${esc(t.t)}</span>${(t.who||[]).length?`<span class="who">${t.who.map(n=>`<i style="background:${pcol(n)}">${esc(n)}</i>`).join('')}</span>`:''}</span><span class="tk">${t.done?'✓':''}</span></button>`).join(''));
  el.querySelectorAll('.task').forEach(b=>b.onclick=()=>openPicker(ST.cur,+b.dataset.t));
  const n=r.tasks.filter(t=>t.done).length,bar=$('rbar');
  bar.querySelector('i').style.width=(r.tasks.length?n/r.tasks.length*100:0)+'%';
