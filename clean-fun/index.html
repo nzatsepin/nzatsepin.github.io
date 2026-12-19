@@ -396,7 +396,7 @@ function say(text,delay=0){if(!ST.voice||!('speechSynthesis' in window))return;c
 
 /* ================= state (TV is the source of truth) ================= */
 const KEY='cleanfun-v1';
-let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:10,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:1,nextIn:0,cfgV:1};
+let ST={rooms:DEFAULT_ROOMS.map(mkRoom),phase:'home',cur:-1,left:0,total:0,paused:false,stars:0,gold:0,medal:0,prize:'Christmas surprise for Daddy 🎅',rewards:['🌳 Decorate GB, our little ginkgo','❄️ Make paper snowflakes','🍭 Lollipop making','🎨 Funny painting outside'],people:['Katya','Izzy','Mummy','Daddy'],mig:10,brightSec:30,grumpy:true,grumpyMin:1,dim:true,wake:false,sound:true,voice:true,autoNext:true,nudgeEvery:1,nextIn:0,cfgV:1};
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.rooms)){ST=Object.assign(ST,o);if(!o.mig){if(!ST.rooms.some(r=>/entrance/i.test(r.name))){const oi=ST.rooms.findIndex(r=>/outside/i.test(r.name));ST.rooms.splice(oi<0?ST.rooms.length:oi,0,mkRoom(DEFAULT_ROOMS.find(r=>r.name==='Entrance')));if(ST.phase==='room'&&oi>=0&&ST.cur>=oi)ST.cur++}ST.mig=1}
  if((ST.mig||0)<2){const k=ST.rooms.find(r=>/kitchen/i.test(r.name));if(k){const tw=k.tasks.find(t=>t.t==='Table wiped');if(tw)tw.t='Wipe all tables';
   const def=mkRoom(DEFAULT_ROOMS.find(r=>/kitchen/i.test(r.name))).tasks;def.forEach((d,i)=>{if(!k.tasks.some(t=>t.t===d.t)){k.tasks.splice(Math.min(i,k.tasks.length),0,d);if(k.status==='done'){k.status='todo';k.result=null}}})}ST.mig=2}
@@ -623,7 +623,7 @@ function kitSave(){const el=$('kit');kitDanger=0;if(!el.querySelector('.km').inn
  el.querySelector('.kt').textContent='Hooray! The monster ran away! Kitty is safe! 💕';el.hidden=false;$('tv').classList.remove('dim');wakeScreen(6000);sfx('ding');say('Hooray! You scared the monster away! Kitty is safe and happy!',500);
  clearTimeout(kitT);kitT=setTimeout(()=>el.hidden=true,3500)}
 let idleMs=0,evMs=0,evNext=40000;const jitter=()=>((ST.nudgeEvery||1)*60000)*(0.5+Math.random()*0.8);
-let dimUntil=0;function wakeScreen(ms){dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
+let dimUntil=0;function wakeScreen(ms){ms=Math.max(ms,(ST.brightSec||30)*1000);dimUntil=Math.max(dimUntil,Date.now()+ms);$('tv').classList.remove('dim')}
 const TEAM=['{n}, it\'s much more fun as a team! We all make the mess, and we all clean up!','Come on {n}! Let\'s tidy together. Teams are more fun!','{n}, everyone is helping! Join the team and win some stars!','We all make the mess, so we all clean up! Your turn, {n}!'];
 function teamNudge(){const sv=(ST.people||[]).map(n=>[n,sc(n)]);if(sv.length<2)return false;const lo=Math.min(...sv.map(x=>x[1])),hi=Math.max(...sv.map(x=>x[1]));if(lo===hi)return false;const low=sv.filter(x=>x[1]===lo).map(x=>x[0]);const n=low.length<2?low[0]:low.slice(0,-1).join(', ')+' and '+low[low.length-1];announce('🤝',pick(TEAM).replace('{n}',n));return true}
 function randomEvent(){if(Math.random()<.2&&teamNudge())return;if(Math.random()<.6&&ST.grumpy!==false){if(Math.random()<.5)kitty();else grumpy()}else{const pool=Math.random()<.6?MOTIVE:NUDGES;let n;if(pool===NUDGES)n=nextNudge();else n=pick(MOTIVE);announce(n[0],n[1])}}
@@ -731,7 +731,7 @@ function applyCfg(c){
  if(typeof c.people==='string'){const ps=c.people.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5);if(ps.length)ST.people=ps}
  if(c.nudgeEvery)ST.nudgeEvery=Math.max(1,Math.min(5,+c.nudgeEvery));
  if(typeof c.autoNext==='boolean')ST.autoNext=c.autoNext;
- if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(typeof c.dim==='boolean'){ST.dim=c.dim;if(!c.dim)$('tv').classList.remove('dim')}if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
+ if(typeof c.grumpy==='boolean')ST.grumpy=c.grumpy;if(c.brightSec)ST.brightSec=Math.max(5,Math.min(600,+c.brightSec));if(typeof c.dim==='boolean'){ST.dim=c.dim;if(!c.dim)$('tv').classList.remove('dim')}if(c.grumpyMin)ST.grumpyMin=Math.max(1,Math.min(10,+c.grumpyMin));
  ST.cfgV++;if(ST.phase==='room')planCues();renderTV();changed()}
 
 function cmd(m){
@@ -775,7 +775,7 @@ document.addEventListener('visibilitychange',()=>{if(ST.wake&&document.visibilit
 
 /* ---------- networking: TV side ---------- */
 const outs=new Set();
-const pub=()=>({type:'state',care:careKind,people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
+const pub=()=>({type:'state',care:careKind,brightSec:ST.brightSec||30,people:ST.people||[],score:scores(),rewards:ST.rewards||[],unlocked:unlocked(),phase:ST.phase,cur:ST.cur,left:ST.left,total:ST.total,paused:ST.paused,stars:ST.stars,gold:ST.gold,medal:ST.medal,prize:ST.prize,wake:ST.wake,sound:ST.sound,voice:ST.voice,autoNext:ST.autoNext,dim:ST.dim!==false,grumpy:ST.grumpy!==false,grumpyMin:ST.grumpyMin||3,nudgeEvery:ST.nudgeEvery,nextIn:ST.nextIn,cfgV:ST.cfgV,code:CODE,wakeOk:'wakeLock' in navigator,
  rooms:ST.rooms.map(r=>({name:r.name,emoji:r.emoji,min:r.min,on:r.on,status:r.status,result:r.result,tasks:r.tasks.map(t=>({e:t.e,t:t.t,done:t.done,who:t.who||[]}))}))});
 function broadcast(){if(!outs.size)return;const s=pub();for(const o of [...outs]){try{o.send(s)}catch(e){outs.delete(o)}}}
 let CODE='';
@@ -866,7 +866,7 @@ function Remote(root,send,overlay){
  });
  let draft=[];
  function collect(){set.querySelectorAll('.redit').forEach((el,i)=>{const d=draft[i];if(!d)return;d.emoji=el.querySelector('.fe').value.trim()||'✨';d.name=el.querySelector('.fn').value.trim()||'Room';d.on=el.querySelector('.fo').checked;d.tasks=el.querySelector('.ft').value})}
- function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
+ function saveCfg(){collect();const pz=set.querySelector('#rPrize').value,ne=+set.querySelector('#rNudge').value,an=set.querySelector('#rAuto').checked;send({cmd:'cfg',people:set.querySelector('#rPeople').value,rooms:draft,prize:pz,rewards:set.querySelector('#rRew').value,nudgeEvery:ne,autoNext:an,grumpy:set.querySelector('#rGr').checked,dim:set.querySelector('#rDim').checked,brightSec:+set.querySelector('#rBright').value,grumpyMin:+set.querySelector('#rGrM').value});editing=false;const b=set.querySelector('[data-a=save]');b.textContent='Saved ✓';setTimeout(()=>b.textContent='💾 Save changes',1500)}
  function drawSet(keepOpen){
   const open=keepOpen||(set.querySelector('details')||{}).open;
   set.innerHTML=`<details ${open?'open':''}><summary>⚙️ Rooms, times and prize</summary>
@@ -881,6 +881,7 @@ function Remote(root,send,overlay){
    <h3>📣 Reminders and monsters</h3><div class="mins"><span>About every</span><select class="rin" id="rNudge" style="width:auto">${[1,2,3,4,5].map(n=>`<option ${n===(S.nudgeEvery||1)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="rAuto" ${S.autoNext?'checked':''}>Start the next room by itself after 20 seconds</label>
    <label class="chk" style="margin-top:10px"><input type="checkbox" id="rDim" ${S.dim?'checked':''}>Dim the TV between reminders and rewards</label>
+   <div class="mins" style="margin-top:6px"><span>Stay bright for</span><select class="rin" id="rBright" style="width:auto">${[15,30,45,60,90,120,180].map(n=>`<option value="${n}" ${n===(S.brightSec||30)?'selected':''}>${n}</option>`).join('')}</select><span>seconds after anything happens</span></div>
    <h3>👹 Grumpy monsters</h3><label class="chk"><input type="checkbox" id="rGr" ${S.grumpy?'checked':''}>Show monsters at random, and when no job is ticked for about</label>
    <div class="mins" style="margin-top:6px"><select class="rin" id="rGrM" style="width:auto">${[1,2,3,4,5,7,10].map(n=>`<option ${n===(S.grumpyMin||1)?'selected':''}>${n}</option>`).join('')}</select><span>minutes</span></div>
    <div style="margin-top:14px"><button class="rb go" data-a="save">💾 Save changes</button></div>
