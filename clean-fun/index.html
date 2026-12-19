@@ -134,11 +134,11 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #tv.dim header .tvb{opacity:.3}
 .tasks,.rbar,.clock .remo,.clock .rsub,.clock .rname{transition:opacity .5s}
 /* grumpy storm cloud */
-#grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#3a3f55,#0d0f1a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:shake .18s infinite alternate}
+#grump{position:absolute;inset:0;z-index:58;background:radial-gradient(circle,#8f9bd6,#4b5694 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:wob .5s ease-in-out infinite alternate}
 #grump[hidden]{display:none}
 #grump .gc{width:620px}
-#grump .gt{font:800 72px/1.05 "Baloo 2";color:#fff;text-align:center;text-shadow:0 6px 0 #000}
-@keyframes shake{from{transform:translate(-6px,3px)}to{transform:translate(6px,-3px)}}
+#grump .gt{font:800 72px/1.05 "Baloo 2";color:#fff;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+@keyframes wob{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
 #tv.port #grump .gc{width:560px}#tv.port #grump .gt{font-size:60px}
 /* credit picker */
 #picker{position:absolute;inset:0;z-index:65;background:rgba(0,0,0,.55);display:grid;place-items:center}
@@ -519,32 +519,32 @@ function peekBunny(x){const b=document.createElement('div');b.className='peek';b
 const STORM=`<svg viewBox="0 0 300 230" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round">
 <path d="M60 150 a40 40 0 0 1 10 -78 a55 55 0 0 1 100 -20 a45 45 0 0 1 75 35 a35 35 0 0 1 -5 63 z" fill="#5b6075"/>
 <path d="M140 150 l-22 45 h22 l-14 32 l42 -52 h-22 l16 -25 z" fill="#ffd166"/></g>
-<path d="M88 92 l40 16 M212 92 l-40 16" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+<path d="M92 98 l36 8 M208 98 l-36 8" stroke="#111" stroke-width="8" stroke-linecap="round"/><ellipse cx="96" cy="135" rx="12" ry="7" fill="#ff9ec4" opacity=".6"/><ellipse cx="204" cy="135" rx="12" ry="7" fill="#ff9ec4" opacity=".6"/>
 <circle cx="112" cy="115" r="9" fill="#fff"/><circle cx="188" cy="115" r="9" fill="#fff"/><circle cx="114" cy="117" r="4.5" fill="#111"/><circle cx="186" cy="117" r="4.5" fill="#111"/>
 <path d="M120 142 q30 -18 60 0" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M40 175 l-6 16 M75 180 l-6 16 M235 180 l-6 16 M262 172 l-6 16" stroke="#7fb3ff" stroke-width="5" stroke-linecap="round"/></svg>`;
-function thunder(){if(!ST.sound||!A())return;const t=ac.currentTime+.01;noise(t,1.4,1.1,120);noise(t+.05,.6,.6,400);const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+1);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)}
+function thunder(){if(!ST.sound||!A())return;const t=ac.currentTime+.01;noise(t,1.2,.35,110);const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+1);o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)}
 const GOBLIN=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round">
 <path d="M70 120 L10 80 L60 150 Z M230 120 L290 80 L240 150 Z" fill="#8e6cc9"/><ellipse cx="150" cy="150" rx="95" ry="85" fill="#9d7ae0"/>
 <path d="M95 225 q55 30 110 0 l-10 30 h-90 z" fill="#5a3f8f"/></g>
-<path d="M95 112 l45 18 M205 112 l-45 18" stroke="#111" stroke-width="10" stroke-linecap="round"/>
+<path d="M100 118 l38 8 M200 118 l-38 8" stroke="#111" stroke-width="9" stroke-linecap="round"/>
 <circle cx="120" cy="142" r="13" fill="#ffd166" stroke="#111" stroke-width="4"/><circle cx="180" cy="142" r="13" fill="#ffd166" stroke="#111" stroke-width="4"/><circle cx="122" cy="145" r="5" fill="#111"/><circle cx="178" cy="145" r="5" fill="#111"/>
-<path d="M110 195 q40 -28 80 0" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M125 186 l6 12 l7 -14 M165 184 l7 14 l6 -12" fill="#fff" stroke="#111" stroke-width="3"/></svg>`;
+<path d="M110 195 q40 -28 80 0" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="170" rx="14" ry="8" fill="#ff9ec4" opacity=".7"/><ellipse cx="200" cy="170" rx="14" ry="8" fill="#ff9ec4" opacity=".7"/></svg>`;
 const DUST=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g fill="#8a8a8a" stroke="#333" stroke-width="5">
 ${Array.from({length:22},(_,i)=>{const a=i/22*6.283,x=150+Math.cos(a)*100,y=135+Math.sin(a)*90;return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${24+(i%3)*6}"/>`}).join('')}
 <circle cx="150" cy="135" r="98" stroke="none"/></g>
-<path d="M100 105 l40 14 M200 105 l-40 14" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+<path d="M104 110 l36 8 M196 110 l-36 8" stroke="#111" stroke-width="8" stroke-linecap="round"/><ellipse cx="100" cy="160" rx="13" ry="8" fill="#ff9ec4" opacity=".7"/><ellipse cx="200" cy="160" rx="13" ry="8" fill="#ff9ec4" opacity=".7"/>
 <circle cx="122" cy="132" r="14" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="178" cy="132" r="14" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="124" cy="135" r="6" fill="#111"/><circle cx="176" cy="135" r="6" fill="#111"/>
 <path d="M115 180 q35 -25 70 0" stroke="#111" stroke-width="8" fill="none" stroke-linecap="round"/>
 <path d="M60 230 q10 -20 25 0 M215 230 q10 -20 25 0" stroke="#555" stroke-width="6" fill="none"/></svg>`;
 const SOCK=`<svg viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"><g stroke="#111" stroke-width="5" stroke-linejoin="round">
 <path d="M110 20 h90 v150 q0 70 -70 70 h-50 q-45 0 -45 -40 q0 -40 45 -40 h30 z" fill="#ff7b54"/>
 <path d="M110 20 h90 v30 h-90 z" fill="#fff"/><path d="M110 90 h90 M110 130 h90" stroke="#ffd166" stroke-width="12"/></g>
-<path d="M125 70 l25 10 M185 70 l-25 10" stroke="#111" stroke-width="8" stroke-linecap="round"/>
+<path d="M127 74 l22 6 M183 74 l-22 6" stroke="#111" stroke-width="7" stroke-linecap="round"/>
 <circle cx="138" cy="95" r="10" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="172" cy="95" r="10" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="139" cy="97" r="4.5" fill="#111"/><circle cx="171" cy="97" r="4.5" fill="#111"/>
 <path d="M135 130 q20 -14 40 0" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
 const MONSTERS=[[STORM,"Elves who don't help<br>won't get to play!","Uh oh! The grumpy cloud says: elves who don't help won't get to play with the others!"],
- [GOBLIN,"The Grumble Goblin takes<br>playtime from lazy elves!","Watch out! The Grumble Goblin takes playtime away from elves who don't help!"],
+ [GOBLIN,"The Grumble Goblin says<br>everybody helps!","Hmph! The Grumble Goblin says everybody helps, or no playtime!"],
  [DUST,"The Dust Monster loves<br>messy rooms! Tidy fast!","Oh no! The Dust Monster loves messy rooms. Tidy up fast and chase it away!"],
  [SOCK,"The Stinky Sock Monster<br>is watching! Get tidying!","The Stinky Sock Monster is watching! Get tidying, little elves!"]];
 let grumpT=null,lastMon=-1;
@@ -562,6 +562,11 @@ function party(kind,room){
   sfx('tada');confetti(80);bunnies(2,ms);say(`${room.name} is done! Well done elves. Next time beat the clock for fireworks!`,700)}
  else if(kind==='finale'){ms=8000;m.innerHTML=yl(`<div class="e">🎄</div><div class="t">The whole house is sparkling!</div><div class="s">${ST.prize?'🎁 '+esc(ST.prize)+' · ':''}Daddy is going to LOVE it! ❤️<br>${(ST.people||[]).map(n=>esc(n)+' ⭐'+(sc(n)||0)).join(' · ')}</div>`);
   sfx('jingle');setTimeout(()=>sfx('fanfare'),2200);fireworks(7600);bunnies(10,ms);confetti(200);say('You did it! The whole house is sparkling! What a wonderful Christmas surprise for Daddy!',2500)}
+ else if(kind==='thanks'){const sv=(ST.people||[]).map(n=>[n,sc(n)]),top=Math.max(0,...sv.map(x=>x[1])),win=sv.filter(x=>x[1]===top&&top>0).map(x=>x[0]);
+  const all=(ST.people||[]),join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];const wn=join(win);ms=11000;
+  m.innerHTML=yl(`<div class="e">💕</div><div class="t">Thank you ${esc(join(all))}!</div><div class="s">Next time let's do even more all together! 🤝${wn?`<br>Now go give ${esc(wn)} big cuddles, kisses and thanks! 🤗😘`:''}</div>`);
+  sfx('jingle');confetti(160);bunnies(3,ms);
+  say(`A huge thank you to ${join(all)} for all your help! Next time, let's do even more all together, so nobody has to do it all alone.${wn?` Now go and give ${wn} big cuddles, kisses and thanks!`:''}`,1200)}
  else if(kind==='champ'){const sv=(ST.people||[]).map(n=>[n,sc(n)]),top=Math.max(0,...sv.map(x=>x[1])),win=sv.filter(x=>x[1]===top&&top>0).map(x=>x[0]);
   if(!win.length){box.hidden=true;return Promise.resolve()}
   const names=win.length===1?win[0]:win.slice(0,-1).join(', ')+' and '+win[win.length-1];ms=9000;
@@ -636,7 +641,7 @@ async function completeRoom(){if(ST.phase!=='room')return;const r=ST.rooms[ST.cu
  $('banner').hidden=true;renderTV();changed();
  await party(r.result,r);
  const u1=unlocked();if(u1>u0&&!finished){const w=ST.rewards[u1-1];banner('🎉','Reward unlocked: '+w.replace(EMO,''),7000);sfx('chime');say('Reward unlocked! '+w,300);await new Promise(z=>setTimeout(z,4000))}
- if(finished){await party('finale',r);await party('champ')}
+ if(finished){await party('finale',r);await party('champ');await party('thanks')}
  renderTV();changed();
  if(!finished&&ST.phase==='next'){const n=ST.rooms[nextIdx()];say(`Next up, the ${n.name}! Starting in 20 seconds.`)}
 }
@@ -670,7 +675,7 @@ function cmd(m){
   case 'sound':ST.sound=!!m.on;if(ST.sound){A();sfx('chime')}break;
   case 'voice':ST.voice=!!m.on;if(ST.voice)say('Voice on');else try{speechSynthesis.cancel()}catch(e){}break;
   case 'say':if(m.text){announce('📣',String(m.text).slice(0,140))}break;
-  case 'champ':party('champ');break;
+  case 'champ':party('champ').then(()=>party('thanks'));break;
   case 'grumpy':grumpy();break;
   case 'motive':{const n=pick(MOTIVE);announce(n[0],n[1]);break}
   case 'nudge':{const n=nextNudge();announce(n[0],n[1]);break}
