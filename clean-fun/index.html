@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f6b6b">
 <title>Clean Fun</title>
@@ -142,7 +143,9 @@ button{font-family:"Baloo 2",Nunito,sans-serif;cursor:pointer}
 #par .pbox{background:#2b3a55;border-radius:30px;padding:34px;width:min(1100px,92%)}#par .ph{font:800 56px "Baloo 2";color:#fff;margin-bottom:20px;text-align:center}
 #par .pg{display:grid;grid-template-columns:1fr 1fr;gap:18px}#par .tvb{font-size:40px;min-height:110px}
 #tv.port #par .pg{grid-template-columns:1fr}#tv.port #par .tvb{font-size:44px;min-height:120px}
-#parBtn{opacity:.6}#tv.dim #parBtn{opacity:.4}#kit.safe{background:radial-gradient(circle at 70% 70%,#ffe08a,#ff9fc4 80%)}
+#parBtn{background:var(--pink);color:#fff}#tv.dim #parBtn{opacity:.7}
+#ver{position:absolute;left:10px;bottom:6px;z-index:5;font:700 16px Nunito;color:#fff;opacity:.45;pointer-events:none}
+#setup{left:auto!important;right:0;width:min(480px,100%);box-shadow:-10px 0 30px rgba(0,0,0,.4)}#kit.safe{background:radial-gradient(circle at 70% 70%,#ffe08a,#ff9fc4 80%)}
 #kit .kt{position:absolute;left:0;right:0;top:40px;text-align:center;font:800 66px/1.08 "Baloo 2";color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.4);padding:0 40px}
 #kit.safe .kt{color:var(--ink);text-shadow:0 4px 0 rgba(255,255,255,.6)}
 #kit .kc{position:absolute;right:9%;bottom:40px;width:440px;animation:shiver .25s linear infinite alternate}
@@ -284,11 +287,12 @@ summary{font:800 21px "Baloo 2";cursor:pointer}
     <span class="pill" id="pStars" hidden>⭐ 0</span>
     <span class="pill" id="pTroph">🏆 0</span>
     <span class="pill" id="pHouse">⏱ 0 min</span>
-    <button class="tvb ghost" id="wakeBtn">Keep screen on</button>
-    <button class="tvb ghost" id="fsBtn">⛶ Full screen</button>
-    <button class="tvb ghost" id="parBtn" title="Parent buttons">🤫</button>
+    <button class="tvb ghost" id="wakeBtn">☀️ Keep on</button>
+    <button class="tvb ghost" id="fsBtn">⛶ Full</button>
+    <button class="tvb" id="parBtn" title="Parent buttons">🍽️ Lunch</button>
   </header>
   <main id="app"></main>
+  <div id="ver">v19.12 4:55pm</div>
   <div id="banner" hidden><span class="e" id="bE"></span><span class="t" id="bT"></span></div>
   <div id="grump" hidden><div class="gc"></div><div class="gt">Elves who don't help<br>won't get to play!</div></div>
   <div id="par" hidden><div class="pbox"><div class="ph">🤫 Parent buttons</div><div class="pg"><button class="tvb" data-k="lunch">🍽️ Lunch in 1 min</button><button class="tvb" data-k="food">🍎 Hungry? Go eat</button><button class="tvb" data-k="water">💧 Drink water</button><button class="tvb" data-k="both">🍎💧 Eat and drink</button><button class="tvb" data-k="toilet">🚽 Toilet break</button><button class="tvb go" data-k="close">✕ Close</button></div></div></div>
@@ -438,8 +442,8 @@ function header(){const bd=$('board');if(bd)bd.innerHTML=boardHTML();
  $('pPeople').innerHTML=(ST.people||[]).map(n=>`<span class="pill" style="background:${sc(n)?pcol(n):'rgba(0,0,0,.3)'}">${esc(n)} ⭐${sc(n)}</span>`).join('');
  $('pStars').textContent='⭐ '+ST.stars;
  $('pTroph').innerHTML=yl(`🏆 ${ST.gold}${ST.medal?'  🏅 '+ST.medal:''}`);
- $('pHouse').textContent='⏱ '+fmt(Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)))+' left today';
- $('wakeBtn').textContent=ST.wake?'☀️ Screen stays on ✓':'Keep screen on';$('wakeBtn').classList.toggle('on',ST.wake);
+ $('pHouse').textContent='⏱ '+fmt(Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)))+' left';
+ $('wakeBtn').textContent=ST.wake?'☀️ On ✓':'☀️ Keep on';$('wakeBtn').classList.toggle('on',ST.wake);
 }
 function renderTV(){if(PK&&ST.phase!=='room')closePicker();header();if(ST.phase==='room')renderRoom();else renderHome();updateCtl()}
 
@@ -697,7 +701,7 @@ function tick(){
  if(ST.phase==='room'&&!ST.paused){if(ST.grumpy!==false&&PK===null&&careKind===null){idleMs+=dt;if(idleMs>=(ST.grumpyMin||1)*60000*(ST._gj||1)){idleMs=0;ST._gj=0.7+Math.random()*0.6;if(Math.random()<.6)kitty();else grumpy()}}if(PK===null&&careKind===null){evMs+=dt;if(evMs>=evNext&&$('grump').hidden&&$('kit').hidden&&$('banner').hidden){evMs=0;evNext=jitter();randomEvent()}}const prev=ST.left;ST.left-=dt;runCues(prev,ST.left);updateClock();
    if(Math.floor(prev/60000)!==Math.floor(ST.left/60000))header()}
  if(ST.phase==='room'&&!ST.paused&&careKind===null){ST.sessMs=(ST.sessMs||0)+dt;if(ST.sessMs>=(ST.capMin||30)*60000)showCare('cap')}
- {const cl=Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)),tx='⏱ '+fmt(cl)+' left today';if($('pHouse').textContent!==tx)$('pHouse').textContent=tx}
+ {const cl=Math.max(0,(ST.capMin||30)*60000-(ST.sessMs||0)),tx='⏱ '+fmt(cl)+' left';if($('pHouse').textContent!==tx)$('pHouse').textContent=tx}
  if((ST.phase==='room'||ST.phase==='next')&&ST.toilet!==false&&careKind===null){toiletMs+=dt;if(toiletMs>=toiletNext&&$('party').hidden){toiletMs=0;toiletNext=(22+Math.random()*16)*60000;showCare('toilet')}}
  if(ST.phase==='next'&&!ST.paused&&now>partyUntil){ST.nextIn-=dt;const el=$('nextIn');if(el)el.textContent=Math.ceil(ST.nextIn/1000);if(ST.nextIn<=0){const n=nextIdx();if(n>=0)startRoom(n);else{ST.phase='home';renderTV()}}}
  {const on=ST.dim!==false&&ST.phase==='room'&&now>dimUntil&&$('picker').hidden&&$('ctl').hidden&&$('party').hidden&&$('grump').hidden&&$('banner').hidden&&$('care').hidden&&$('kit').hidden;$('tv').classList.toggle('dim',on)}
@@ -831,7 +835,7 @@ function bootTV(){
  $('picker').onclick=e=>{if(e.target.id==='picker')closePicker()};
  $('wakeBtn').onclick=()=>cmd({cmd:'wake',on:!ST.wake});
  $('fsBtn').onclick=toggleFS;
- document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=document.fullscreenElement?'⛶ Exit full screen':'⛶ Full screen'});
+ document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=document.fullscreenElement?'⛶ Exit':'⛶ Full'});
  setInterval(tick,250);
  addEventListener('load',()=>{tvNet();renderPairInfo()});
  if(document.readyState==='complete'){tvNet();renderPairInfo()}
@@ -856,7 +860,7 @@ addEventListener('popstate',()=>{if(!$('setup').hidden)closeSetup(true);$('ctl')
 function Remote(root,send,overlay){
  let S=null,liveKey='',cfgV=-1,editing=false;
  root.innerHTML=`${overlay?'<div class="closeSetup"><button class="rb go" id="rClose">✕ Close: back to the TV screen</button></div>':''}
-  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 4pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
+  <div class="rmHead"><h2>🎄 Clean Fun remote <span style="font-size:12px;opacity:.6">v19.12 4:55pm</span></h2>${overlay?'':'<button class="rb off" style="width:auto;min-height:36px;padding:0 10px;font-size:15px" data-a="fs">⛶ Full screen</button>'}<span class="conn" id="rConn">${overlay?'This device':'Connecting…'}</span></div>
   <div id="rLive"></div><div id="rSet"></div>`;
  if(overlay)root.querySelector('#rClose').onclick=closeSetup;
  const live=root.querySelector('#rLive'),set=root.querySelector('#rSet');
