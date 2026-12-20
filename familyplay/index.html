@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Family Play Time · Ages 3–6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -93,6 +93,7 @@ main{flex:1;display:flex;flex-direction:column;padding:0 48px 36px;min-height:0}
 .pad button{font-size:40px;min-height:76px;padding:0}
 
 header button{font-size:26px;padding:6px 20px;min-height:56px}
+#picker{background:rgba(10,40,40,.94);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center}#picker[hidden]{display:none}#pk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:1300px}.pkc{color:#2a1a08;display:flex;align-items:center;gap:14px;background:#fff;border:6px solid #ccc;border-radius:22px;padding:12px 18px;font:800 32px Nunito;min-height:84px;cursor:pointer}.pkc.on{border-color:#2e9e5b;background:#eaffee}.pkc:not(.on){opacity:.5}.pkc i{font-style:normal;font-size:44px}.pkc em{margin-left:auto;font-style:normal;font-size:40px}
 .wrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:6px 12px;font:800 26px Nunito}
 .wrow span{flex:1}.wrow.off span{opacity:.4}
 .wrow button{min-height:50px;width:58px;padding:0;font-size:34px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
@@ -138,9 +139,10 @@ html.remote #turn{display:none!important}
   <button class="ghost" id="phoneBtn">📱 Phone</button>
   <button class="ghost" id="wakeBtn">Keep screen on</button>
   <button class="ghost" id="homeBtn" hidden>All games</button>
-  <button class="ghost" id="fsBtn">Big screen</button>
+  <button class="ghost" id="fsBtn">⛶ Full</button><button class="ghost" id="rotBtn">↻ Fill</button>
 </header>
 <main id="app"></main>
+<div id="picker" class="parent" hidden><h2>Which games in Surprise mix?</h2><div class="gl" id="pk"></div><div class="row"><button id="pkAll">All</button><button id="pkGo" style="background:var(--pink);color:#fff">Start ▶</button><button id="pkX">Cancel</button></div></div>
 <div class="parent" id="parent" hidden><div class="panel">
  <div id="gate"><h2>Grown-ups only</h2><div class="mid" id="gq"></div><div class="pin" id="gin"></div><div class="pad" id="pad"></div><div class="row"><button id="gcancel">Cancel</button></div></div>
  <div id="menu" hidden><h2>Grown-ups only</h2><div class="mid" id="tleft"></div><div class="row"><button id="endBrk" hidden>End break now</button><button id="add15">+15 min today</button><button id="reset30">Reset today</button></div><div class="mid" style="font-size:28px">How often each game comes up in Surprise mix (0 = never, 3 = most):</div><div class="gl" id="gl"></div><div class="row"><button class="go" id="endGame">Skip this whole game</button><button id="closeP">Close</button></div></div>
@@ -347,7 +349,7 @@ function wpick(last){let ks=onKeys();if(ks.length>1)ks=ks.filter(x=>x!==last);co
 function header(t,inf){titleEl.textContent=t;homeBtn.hidden=false;info.hidden=!inf;info.textContent=inf||""}
 function home(){stopAll();inMix=false;active=false;if(gate())return;titleEl.textContent="Family Play Time · Ages 3–6";homeBtn.hidden=true;info.hidden=true;
   app.innerHTML=`<div class="home"><button class="tile mix" id="mixBtn"><span class="e">🎁</span><span><b>Surprise mix</b><br><small>Random games, ${ROUNDS} rounds each — plays by itself</small></span></button>${Object.keys(GAMES).map(k=>[k,GAMES[k]]).map(([k,g])=>`<button class="tile" data-g="${k}"><span class="e">${g.e}</span><span><b>${g.name}</b><br><small>${g.sub}</small></span></button>`).join('')}</div>`;
-  app.innerHTML=yl(app.innerHTML);{const hm=app.querySelector('.home');const n=Object.keys(GAMES).length,c=n>6?Math.ceil(n/2):n;hm.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;hm.classList.toggle('many',n>6)}$('mixBtn').onclick=mix;app.querySelectorAll('.tile[data-g]').forEach(b=>b.onclick=()=>single(b.dataset.g))}
+  app.innerHTML=yl(app.innerHTML);{const hm=app.querySelector('.home');const n=Object.keys(GAMES).length,c=n>6?Math.ceil(n/2):n;hm.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;hm.classList.toggle('many',n>6)}$('mixBtn').onclick=openPicker;app.querySelectorAll('.tile[data-g]').forEach(b=>b.onclick=()=>single(b.dataset.g))}
 
 const SKIPS=2;
 /* plays rounds of one game; returns when done; Back replays the previous round, Skip jumps ahead */
@@ -405,10 +407,23 @@ hold(titleEl);hold($('lock').querySelector('h2'));
 $('closeP').onclick=closeParent;$('endGame').onclick=()=>{closeParentSave();$('parent').hidden=true;S.paused=false;S.jump='endgame'};
 function closeParentSave(){saveW()}
 function renderW(){$('gl').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="wrow ${W[k]?'':'off'}"><span>${g.e} ${g.name}</span><button data-k="${k}" data-d="-1">−</button><b>${W[k]}</b><button data-k="${k}" data-d="1">+</button></div>`).join('')}
+
+const PREV=(()=>{try{return JSON.parse(localStorage.getItem('fpt-prev'))||{}}catch(e){return{}}})();
+function renderPk(){$('pk').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="pkc ${W[k]?'on':''}" data-k="${k}"><i>${g.e}</i><span>${g.name}</span><em>${W[k]?'✓':''}</em></div>`).join('')}
+function openPicker(){if(gate())return;renderPk();$('picker').hidden=false}
+$('pk').onclick=e=>{const c=e.target.closest('.pkc');if(!c)return;const k=c.dataset.k;if(W[k]){PREV[k]=W[k];W[k]=0}else W[k]=PREV[k]||1;try{localStorage.setItem('fpt-prev',JSON.stringify(PREV))}catch(x){}saveW();renderPk()};
+$('pkAll').onclick=()=>{Object.keys(GAMES).forEach(k=>{if(!W[k])W[k]=PREV[k]||1});saveW();renderPk()};
+$('pkX').onclick=()=>{$('picker').hidden=true};
+$('pkGo').onclick=()=>{if(!Object.keys(GAMES).some(k=>W[k]))return;$('picker').hidden=true;mix()};
 $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;W[k]=Math.max(0,Math.min(3,W[k]+(+b.dataset.d)));saveW();renderW()};
-$('fsBtn').onclick=()=>{try{if(document.fullscreenElement){document.exitFullscreen()}else{const p=document.documentElement.requestFullscreen();if(p)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}};
+const tv=$('tv');let ROT=false;try{ROT=localStorage.getItem('fpt-rot')==='1'}catch(e){}
+const fit=()=>{const r=ROT&&innerHeight>innerWidth;const k=r?Math.min(innerHeight/1600,innerWidth/900):Math.min(innerWidth/1600,innerHeight/900);tv.style.transform=`translate(-50%,-50%) ${r?'rotate(90deg) ':''}scale(${k})`};
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!document.documentElement.requestFullscreen;
+$('fsBtn').onclick=()=>{try{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else if(e.requestFullscreen||e.webkitRequestFullscreen){const p=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}else if(isIOS){alert('iPhone/iPad Safari has no full screen. Tap Share → Add to Home Screen, then open it from the icon for a full-screen page.')}}catch(x){}};
+$('rotBtn').onclick=()=>{ROT=!ROT;try{localStorage.setItem('fpt-rot',ROT?'1':'0')}catch(e){}fit()};
 document.addEventListener('keydown',e=>{if(e.key==="Escape")home();if(e.key===" "){const b=$('goBtn')||$('pauseBtn');if(b&&document.activeElement.tagName!=="BUTTON"){e.preventDefault();b.click()}}});
-const tv=$('tv');const fit=()=>{const k=Math.min(innerWidth/1600,innerHeight/900);tv.style.transform=`translate(-50%,-50%) scale(${k})`};addEventListener('resize',fit);fit();
+
 
 /* ---------- phone remote: TV side ---------- */
 const outs=new Set();let CODE='',peer=null;
