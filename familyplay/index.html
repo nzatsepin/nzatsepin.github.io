@@ -26,7 +26,7 @@ button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 button:focus-visible{outline:5px solid var(--pink);outline-offset:3px}
 .go{background:var(--pink);color:#fff;font-size:42px;padding:10px 48px}
 .ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
-.ghost.on{background:#fff;color:var(--ink)}
+.ghost.on{background:#2fbf71;color:#fff}
 button:disabled{opacity:.4;cursor:default}
 main{flex:1;display:flex;flex-direction:column;padding:0 48px 36px;min-height:0}
 .home{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:200px;grid-auto-rows:minmax(0,1fr);gap:22px;flex:1;padding:16px 0 12px}
@@ -517,7 +517,14 @@ function renderAdult(){if(!st)return;$('aTime').textContent=`Play left today: ${
 $('aW').onclick=e=>{const b=e.target.closest('button');if(!b||!st)return;const k=b.dataset.k,v=Math.max(0,Math.min(3,(st.W[k]||0)+(+b.dataset.d)));st.W[k]=v;renderAdult();send({cmd:'w',k,v})};
 $('gGrid').onclick=e=>{const b=e.target.closest('button');if(b)send({cmd:'game',k:b.dataset.k})};
 $('bBack').onclick=()=>send({cmd:'back'});$('bPause').onclick=()=>send({cmd:'pause'});$('bSkip').onclick=()=>send({cmd:'skip'});
-$('bHome').onclick=()=>send({cmd:'home'});$('bGo').onclick=()=>send({cmd:'go'});$('bMix').onclick=()=>send({cmd:'mix'});
+$('bHome').onclick=()=>send({cmd:'home'});$('bGo').onclick=()=>send({cmd:'go'});{const ov=document.createElement('div');ov.id='rpk';ov.hidden=true;ov.style.cssText='position:fixed;inset:0;background:rgba(10,40,40,.96);z-index:50;overflow:auto;padding:16px;color:#fff';
+ov.innerHTML='<h2 style="font:800 24px Baloo 2,sans-serif;margin:0 0 12px">Which games in Surprise mix?</h2><div id="rpkg" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="rb" id="rpkAll">All</button><button class="rb go" id="rpkGo">Start ▶</button><button class="rb" id="rpkX">Cancel</button></div>';document.body.appendChild(ov);
+const PV={};const draw=()=>{const W=(st&&st.W)||{};$('rpkg').innerHTML=(st?st.games:[]).map(([k,e,n])=>`<button class="rb" data-k="${esc(k)}" style="min-height:64px;border:4px solid ${W[k]?'#2fbf71':'#ccc'};opacity:${W[k]?1:.55};background:${W[k]?'#eaffee':'#fff'}"><span style="font-size:30px">${esc(e)}</span> ${esc(n)} ${W[k]?'✓':''}</button>`).join('')};
+$('bMix').onclick=()=>{if(!st)return;draw();ov.hidden=false};
+$('rpkg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,W=st.W||{};if(W[k]){PV[k]=W[k];W[k]=0;send({cmd:'w',k,v:0})}else{W[k]=PV[k]||1;send({cmd:'w',k,v:W[k]})}draw()};
+$('rpkAll').onclick=()=>{const W=st.W||{};(st.games||[]).forEach(([k])=>{if(!W[k]){W[k]=PV[k]||1;send({cmd:'w',k,v:W[k]})}});draw()};
+$('rpkX').onclick=()=>{ov.hidden=true};
+$('rpkGo').onclick=()=>{const W=st.W||{};if(!(st.games||[]).some(([k])=>W[k]))return;ov.hidden=true;send({cmd:'mix'})}}
 $('bWakeTV').onclick=()=>send({cmd:'wake',on:!(st&&st.wake)});
 $('aAdd').onclick=()=>send({cmd:'add15'});$('aReset').onclick=()=>send({cmd:'resetDay'});$('aBrk').onclick=()=>send({cmd:'endBreak'});$('aEnd').onclick=()=>send({cmd:'endGame'});
 const lockAdult=()=>{adult=false;$('aPanel').hidden=true;$('aGate').hidden=true};$('aLock').onclick=lockAdult;
