@@ -93,7 +93,7 @@ main{flex:1;display:flex;flex-direction:column;padding:0 48px 36px;min-height:0}
 .pad button{font-size:40px;min-height:76px;padding:0}
 
 header button{font-size:26px;padding:6px 20px;min-height:56px}
-#picker{background:rgba(10,40,40,.94);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center}#picker[hidden]{display:none}#pk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:1300px}.pkc{color:#2a1a08;display:flex;align-items:center;gap:14px;background:#fff;border:6px solid #ccc;border-radius:22px;padding:12px 18px;font:800 32px Nunito;min-height:84px;cursor:pointer}.pkc.on{border-color:#2e9e5b;background:#eaffee}.pkc:not(.on){opacity:.5}.pkc i{font-style:normal;font-size:44px}.pkc em{margin-left:auto;font-style:normal;font-size:40px}
+#picker{background:rgba(10,40,40,.94);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center}#picker[hidden]{display:none}#pk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:1400px}.pkc{color:#2a1a08;display:flex;align-items:center;gap:14px;background:#fff;border:6px solid #ccc;border-radius:22px;padding:12px 18px;font:800 32px Nunito;min-height:84px;cursor:pointer}.pkc.on{border-color:#2e9e5b;background:#eaffee}.pkc:not(.on){opacity:.5}.pkc i{font-style:normal;font-size:44px}.pkc .pn{flex:1;line-height:1}.pkc button{width:56px;min-height:56px;padding:0;font-size:34px;border-radius:16px;border:0;background:#fff3c4;color:#2a1a08;box-shadow:0 3px 0 rgba(0,0,0,.2)}.pkc b{width:30px;text-align:center;font:800 36px 'Baloo 2'}
 .wrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:6px 12px;font:800 26px Nunito}
 .wrow span{flex:1}.wrow.off span{opacity:.4}
 .wrow button{min-height:50px;width:58px;padding:0;font-size:34px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
@@ -413,9 +413,9 @@ function closeParentSave(){saveW()}
 function renderW(){$('gl').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="wrow ${W[k]?'':'off'}"><span>${g.e} ${g.name}</span><button data-k="${k}" data-d="-1">−</button><b>${W[k]}</b><button data-k="${k}" data-d="1">+</button></div>`).join('')}
 
 const PREV=(()=>{try{return JSON.parse(localStorage.getItem('fpt-prev'))||{}}catch(e){return{}}})();
-function renderPk(){$('pk').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="pkc ${W[k]?'on':''}" data-k="${k}"><i>${g.e}</i><span>${g.name}</span><em>${W[k]?'✓':''}</em></div>`).join('')}
+function renderPk(){$('pk').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="pkc ${W[k]?'on':''}" data-k="${k}"><i>${g.e}</i><span class="pn">${g.name}</span><button data-d="-1">−</button><b>${W[k]}</b><button data-d="1">+</button></div>`).join('')}
 function openPicker(){if(gate())return;renderPk();$('picker').hidden=false}
-$('pk').onclick=e=>{const c=e.target.closest('.pkc');if(!c)return;const k=c.dataset.k;if(W[k]){PREV[k]=W[k];W[k]=0}else W[k]=PREV[k]||1;try{localStorage.setItem('fpt-prev',JSON.stringify(PREV))}catch(x){}saveW();renderPk()};
+$('pk').onclick=e=>{const c=e.target.closest('.pkc');if(!c)return;const k=c.dataset.k,bt=e.target.closest('button');if(bt)W[k]=Math.max(0,Math.min(3,W[k]+(+bt.dataset.d)));else if(W[k]){PREV[k]=W[k];W[k]=0}else W[k]=PREV[k]||1;try{localStorage.setItem('fpt-prev',JSON.stringify(PREV))}catch(x){}saveW();renderPk()};
 $('pkAll').onclick=()=>{Object.keys(GAMES).forEach(k=>{if(!W[k])W[k]=PREV[k]||1});saveW();renderPk()};
 $('pkX').onclick=()=>{$('picker').hidden=true};
 $('pkGo').onclick=()=>{if(!Object.keys(GAMES).some(k=>W[k]))return;$('picker').hidden=true;mix()};
@@ -519,9 +519,9 @@ $('gGrid').onclick=e=>{const b=e.target.closest('button');if(b)send({cmd:'game',
 $('bBack').onclick=()=>send({cmd:'back'});$('bPause').onclick=()=>send({cmd:'pause'});$('bSkip').onclick=()=>send({cmd:'skip'});
 $('bHome').onclick=()=>send({cmd:'home'});$('bGo').onclick=()=>send({cmd:'go'});{const ov=document.createElement('div');ov.id='rpk';ov.hidden=true;ov.style.cssText='position:fixed;inset:0;background:rgba(10,40,40,.96);z-index:50;overflow:auto;padding:16px;color:#fff';
 ov.innerHTML='<h2 style="font:800 24px Baloo 2,sans-serif;margin:0 0 12px">Which games in Surprise mix?</h2><div id="rpkg" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="rb" id="rpkAll">All</button><button class="rb go" id="rpkGo">Start ▶</button><button class="rb" id="rpkX">Cancel</button></div>';document.body.appendChild(ov);
-const PV={};const draw=()=>{const W=(st&&st.W)||{};$('rpkg').innerHTML=(st?st.games:[]).map(([k,e,n])=>`<button class="rb" data-k="${esc(k)}" style="min-height:64px;border:4px solid ${W[k]?'#2fbf71':'#ccc'};opacity:${W[k]?1:.55};background:${W[k]?'#eaffee':'#fff'}"><span style="font-size:30px">${esc(e)}</span> ${esc(n)} ${W[k]?'✓':''}</button>`).join('')};
+const PV={};const draw=()=>{const W=(st&&st.W)||{};$('rpkg').innerHTML=(st?st.games:[]).map(([k,e,n])=>`<div class="pr" data-k="${esc(k)}" style="display:flex;align-items:center;gap:6px;background:${W[k]?'#eaffee':'#fff'};border:4px solid ${W[k]?'#2fbf71':'#ccc'};border-radius:16px;padding:6px;color:#2a1a08;opacity:${W[k]?1:.6}"><span class="pn" style="flex:1;font:800 17px Nunito,sans-serif;line-height:1.1">${esc(e)} ${esc(n)}</span><button class="rb" data-d="-1" style="width:44px;min-height:44px;font-size:26px">−</button><b style="width:20px;text-align:center;font:800 22px Baloo 2,sans-serif">${W[k]|0}</b><button class="rb" data-d="1" style="width:44px;min-height:44px;font-size:26px">+</button></div>`).join('')};
 $('bMix').onclick=()=>{if(!st)return;draw();ov.hidden=false};
-$('rpkg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,W=st.W||{};if(W[k]){PV[k]=W[k];W[k]=0;send({cmd:'w',k,v:0})}else{W[k]=PV[k]||1;send({cmd:'w',k,v:W[k]})}draw()};
+$('rpkg').onclick=e=>{const r=e.target.closest('.pr');if(!r)return;const k=r.dataset.k,W=st.W||(st.W={}),bt=e.target.closest('button');let v;if(bt)v=Math.max(0,Math.min(3,(W[k]|0)+(+bt.dataset.d)));else if(W[k]){PV[k]=W[k];v=0}else v=PV[k]||1;W[k]=v;send({cmd:'w',k,v});draw()};
 $('rpkAll').onclick=()=>{const W=st.W||{};(st.games||[]).forEach(([k])=>{if(!W[k]){W[k]=PV[k]||1;send({cmd:'w',k,v:W[k]})}});draw()};
 $('rpkX').onclick=()=>{ov.hidden=true};
 $('rpkGo').onclick=()=>{const W=st.W||{};if(!(st.games||[]).some(([k])=>W[k]))return;ov.hidden=true;send({cmd:'mix'})}}
