@@ -385,6 +385,7 @@ async function wakeSet(on){wakeOn=on;const b=$('wakeBtn');
   else{try{if(wl)await wl.release()}catch(e){}wl=null;try{if(ns)ns.disable()}catch(e){}vid.pause();b.textContent='Keep screen on';b.classList.remove('on')}}
 document.addEventListener('visibilitychange',()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl)setTimeout(()=>wakeSet(true),300)});
 setInterval(()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl&&navigator.wakeLock)void wakeSet(true)},20000);
+$('wakeBtn').onclick=()=>wakeSet(!wakeOn);
 
 /* ---------- chrome ---------- */
 homeBtn.onclick=home;
