@@ -145,7 +145,7 @@ html.remote #turn{display:none!important}
 <div id="picker" class="parent" hidden><h2>Which games in Surprise mix?</h2><div class="gl" id="pk"></div><div class="row"><button id="pkAll">All</button><button id="pkGo" style="background:var(--pink);color:#fff">Start ▶</button><button id="pkX">Cancel</button></div></div>
 <div class="parent" id="parent" hidden><div class="panel">
  <div id="gate"><h2>Grown-ups only</h2><div class="mid" id="gq"></div><div class="pin" id="gin"></div><div class="pad" id="pad"></div><div class="row"><button id="gcancel">Cancel</button></div></div>
- <div id="menu" hidden><h2>Grown-ups only</h2><div class="mid" id="tleft"></div><div class="row"><button id="endBrk" hidden>End break now</button><button id="add15">+15 min today</button><button id="reset30">Reset today</button></div><div class="mid" style="font-size:28px">How often each game comes up in Surprise mix (0 = never, 3 = most):</div><div class="gl" id="gl"></div><div class="row"><button class="go" id="endGame">Skip this whole game</button><button id="closeP">Close</button></div></div>
+ <div id="menu" hidden><h2>Grown-ups only</h2><div class="mid" id="tleft"></div><div class="row"><button id="endBrk" hidden>End break now</button><button id="brkNow">Break now</button><button id="add15">+15 min today</button><button id="reset30">Reset today</button></div><div class="mid" style="font-size:28px">How often each game comes up in Surprise mix (0 = never, 3 = most):</div><div class="gl" id="gl"></div><div class="row"><button class="go" id="endGame">Skip this whole game</button><button id="closeP">Close</button></div></div>
 </div></div>
 <div id="soundTip" hidden>🔊 Click or tap the screen once to turn on sound</div>
 <div class="parent" id="pair" hidden><div class="panel pairp"><div id="qr">…</div><div><h2>📱 Use your phone as the remote</h2><div class="mid" style="font-size:28px">Scan with the phone camera, or open this link on the phone and type the code:</div><div class="cd" id="pairCode">…</div><div id="pairUrl"></div><div id="pairState"></div><div class="row" style="margin-top:14px"><button id="pairClose">Close</button></div></div></div></div>
@@ -404,6 +404,8 @@ function tl(){const m=Math.max(0,Math.ceil(left()/60000)),g=Math.max(0,Math.ceil
 $('add15').onclick=()=>{SES.extra+=15*60000;saveSes();tl()};
 $('reset30').onclick=()=>{SES.used=0;SES.extra=0;SES.seg=0;SES.brk=0;saveSes();tl()};
 $('endBrk').onclick=()=>{SES.brk=0;saveSes();tl()};
+function forceBreak(){SES.seg=0;startBreak();SES.bi=Math.random()<.5?[0,1]:[1,0];$('parent').hidden=true;lock()}
+$('brkNow').onclick=forceBreak;
 $('lback').onclick=()=>{SES.brk=0;saveSes();home()};
 function closeParent(){closeParentSave();$('parent').hidden=true;S.paused=wasPaused;const was=!$('lock').hidden;if(!gate()&&(was||homeBtn.hidden))home()}
 const hold=el=>{el.addEventListener('pointerdown',()=>{lp=setTimeout(openParent,1500)});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(lp)));el.addEventListener('contextmenu',e=>e.preventDefault());el.style.userSelect='none';el.style.webkitUserSelect='none'};
@@ -450,6 +452,7 @@ function cmd(m){if(!m||!m.cmd)return;$('soundTip');switch(m.cmd){
   case 'w':if(GAMES[m.k]){W[m.k]=Math.max(0,Math.min(3,m.v|0));saveW();if(!$('menu').hidden)renderW()}break;
   case 'add15':SES.extra+=15*60000;saveSes();relock();break;
   case 'resetDay':SES.used=0;SES.extra=0;SES.seg=0;SES.brk=0;saveSes();relock();break;
+  case 'breakNow':forceBreak();break;
   case 'endBreak':SES.brk=0;saveSes();relock();break;
   case 'endGame':if(inMix)S.jump='endgame';break;
  }setTimeout(bcast,80)}
@@ -494,7 +497,7 @@ rm.innerHTML=`<div class="rhead"><h2>📱 Remote</h2><span class="rpill" id="cSt
 <button class="rb" id="bAdult">🔒 Grown-ups (hold 1.5 s)</button>
 <div class="rcard" id="aGate" hidden><h3 id="gq"></h3><div class="rg2" style="grid-template-columns:minmax(0,1fr) auto"><input class="rin" id="gIn" inputmode="numeric" autocomplete="off"><button class="rb go" id="gOk" style="padding:0 18px">OK</button></div><div class="small" id="gMsg"></div></div>
 <div class="rcard" id="aPanel" hidden><h3>Grown-ups</h3><div id="aTime" class="rsub"></div>
-<div class="rg2" style="margin:10px 0"><button class="rb" id="aAdd">+15 min today</button><button class="rb" id="aReset">Reset today</button><button class="rb" id="aBrk">End break now</button><button class="rb" id="aEnd">Skip whole game</button></div>
+<div class="rg2" style="margin:10px 0"><button class="rb" id="aAdd">+15 min today</button><button class="rb" id="aReset">Reset today</button><button class="rb" id="aBrkNow">🚽 Break now</button><button class="rb" id="aBrk">End break now</button><button class="rb" id="aEnd">Skip whole game</button></div>
 <div class="small">How often each game comes up in Surprise mix (0 = never, 3 = most):</div><div id="aW"></div><button class="rb" id="aLock" style="margin-top:10px">🔒 Lock grown-ups</button></div>
 <div class="small" id="foot">The TV must stay on this page. Sound plays on the TV.</div>`;
 const send=m=>{try{bc.postMessage(m)}catch(e){}try{if(conn&&conn.open)conn.send(m)}catch(e){}};
@@ -526,7 +529,7 @@ $('rpkAll').onclick=()=>{const W=st.W||{};(st.games||[]).forEach(([k])=>{if(!W[k
 $('rpkX').onclick=()=>{ov.hidden=true};
 $('rpkGo').onclick=()=>{const W=st.W||{};if(!(st.games||[]).some(([k])=>W[k]))return;ov.hidden=true;send({cmd:'mix'})}}
 $('bWakeTV').onclick=()=>send({cmd:'wake',on:!(st&&st.wake)});
-$('aAdd').onclick=()=>send({cmd:'add15'});$('aReset').onclick=()=>send({cmd:'resetDay'});$('aBrk').onclick=()=>send({cmd:'endBreak'});$('aEnd').onclick=()=>send({cmd:'endGame'});
+$('aAdd').onclick=()=>send({cmd:'add15'});$('aReset').onclick=()=>send({cmd:'resetDay'});$('aBrk').onclick=()=>send({cmd:'endBreak'});$('aBrkNow').onclick=()=>send({cmd:'breakNow'});$('aEnd').onclick=()=>send({cmd:'endGame'});
 const lockAdult=()=>{adult=false;$('aPanel').hidden=true;$('aGate').hidden=true};$('aLock').onclick=lockAdult;
 const newQ=()=>{const a=6+Math.floor(Math.random()*4),b=12+Math.floor(Math.random()*8);ga=a*b;$('gq').textContent=`Grown-ups: what is ${b} × ${a}?`;$('gIn').value=''};
 const openGate=()=>{if(adult){$('aPanel').hidden=false;return}$('aGate').hidden=false;if(Date.now()<gblock){$('gq').textContent='Too many tries. Wait a minute.';return}newQ();$('gMsg').textContent='';$('gIn').focus()};
