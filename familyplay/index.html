@@ -374,14 +374,17 @@ async function mix(){if(gate())return;stopAll();inMix=true;begin();active=true;a
     if(tok!==S.tok)return;await runSeq(k,ROUNDS,SKIPS,true)}}catch(e){}}
 
 /* ---------- keep screen on ---------- */
-let wl=null,wakeOn=false;const vid=$('nosleep');
+let wl=null,wakeOn=false,ns=null;const vid=$('nosleep');
 async function wakeSet(on){wakeOn=on;const b=$('wakeBtn');
-  if(on){let ok=false;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');ok=true;wl.addEventListener('release',()=>{wl=null})}}catch(e){}
-    if(!ok){try{await vid.play();ok=true}catch(e){}}
-    if(!ok){wakeOn=false;b.textContent='Screen on: not available';return}
+  if(on){let ok=false,err='';
+    try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');ok=true;wl.addEventListener('release',()=>{wl=null;if(wakeOn&&document.visibilityState==='visible')setTimeout(()=>wakeSet(true),300)})}else if(wl)ok=true}catch(e){err=e.name||String(e)}
+    try{if(window.NoSleep){ns=ns||new NoSleep();await ns.enable();ok=true}}catch(e){err=err||e.name||'nosleep'}
+    try{await vid.play();ok=true}catch(e){err=err||e.name||'video'}
+    if(!ok){wakeOn=false;b.textContent='Screen on: not available ('+(err||'unsupported')+')';return}
     b.textContent='Screen stays on ✓';b.classList.add('on')}
-  else{try{if(wl)await wl.release()}catch(e){}wl=null;vid.pause();b.textContent='Keep screen on';b.classList.remove('on')}}
-document.addEventListener('visibilitychange',()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl)wakeSet(true)});
+  else{try{if(wl)await wl.release()}catch(e){}wl=null;try{if(ns)ns.disable()}catch(e){}vid.pause();b.textContent='Keep screen on';b.classList.remove('on')}}
+document.addEventListener('visibilitychange',()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl)setTimeout(()=>wakeSet(true),300)});
+setInterval(()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl&&navigator.wakeLock)void wakeSet(true)},20000);
 
 /* ---------- chrome ---------- */
 homeBtn.onclick=home;
@@ -522,10 +525,18 @@ const openGate=()=>{if(adult){$('aPanel').hidden=false;return}$('aGate').hidden=
 $('gOk').onclick=()=>{if(Date.now()<gblock)return;if(+$('gIn').value===ga){gtry=0;adult=true;$('aGate').hidden=true;$('aPanel').hidden=false;renderAdult();clearTimeout(adultT);adultT=setTimeout(lockAdult,10*60000)}else{gtry++;if(gtry>=3){gtry=0;gblock=Date.now()+60000;$('gq').textContent='Too many tries. Wait a minute.';$('gIn').value=''}else{newQ();$('gMsg').textContent='Not quite — try this one.'}}};
 let hold=null;const ab=$('bAdult');ab.addEventListener('pointerdown',()=>{hold=setTimeout(openGate,1500)});['pointerup','pointerleave','pointercancel'].forEach(v=>ab.addEventListener(v,()=>clearTimeout(hold)));ab.addEventListener('contextmenu',e=>e.preventDefault());
 /* this phone stays on */
-let wl=null,wakeOn=false;const vid=$('nosleep');
-async function wakeMe(on){wakeOn=on;const b=$('bWakeMe');if(on){let ok=false;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');ok=true;wl.addEventListener('release',()=>{wl=null})}}catch(e){}if(!ok){try{await vid.play();ok=true}catch(e){}}
-  if(!ok){wakeOn=false;b.textContent='📱 Not available';return}b.textContent='📱 Phone stays on ✓';b.classList.add('on')}else{try{if(wl)await wl.release()}catch(e){}wl=null;vid.pause();b.textContent='📱 This phone stays on';b.classList.remove('on')}}
-$('bWakeMe').onclick=()=>wakeMe(!wakeOn);document.addEventListener('visibilitychange',()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl)wakeMe(true)});
+let wl=null,wakeOn=false,ns=null;const vid=$('nosleep');
+async function wakeMe(on){wakeOn=on;const b=$('bWakeMe');
+  if(on){let ok=false,err='';
+    try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');ok=true;wl.addEventListener('release',()=>{wl=null;if(wakeOn&&document.visibilityState==='visible')setTimeout(()=>wakeMe(true),300)})}else if(wl)ok=true}catch(e){err=e.name||String(e)}
+    try{if(window.NoSleep){ns=ns||new NoSleep();await ns.enable();ok=true}}catch(e){err=err||e.name||'nosleep'}
+    try{await vid.play();ok=true}catch(e){err=err||e.name||'video'}
+    if(!ok){wakeOn=false;b.textContent='📱 Not available ('+(err||'unsupported')+')';return}
+    b.textContent='📱 Phone stays on ✓';b.classList.add('on')}
+  else{try{if(wl)await wl.release()}catch(e){}wl=null;try{if(ns)ns.disable()}catch(e){}vid.pause();b.textContent='📱 This phone stays on';b.classList.remove('on')}}
+document.addEventListener('visibilitychange',()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl)setTimeout(()=>wakeMe(true),300)});
+setInterval(()=>{if(wakeOn&&document.visibilityState==='visible'&&!wl&&navigator.wakeLock)void wakeMe(true)},20000);
+$('bWakeMe').onclick=()=>wakeMe(!wakeOn);
 /* connection */
 function connect(){if(!window.Peer){if(!bc||!st)cs('Needs internet','bad');return}
   const go2=()=>{conn=peer.connect('familyplay-'+code,{reliable:true});conn.on('open',()=>{tries=0;cs('Connected ✓','ok');conn.send({cmd:'hello'})});conn.on('data',d=>onState(d,'peer'));conn.on('close',()=>{cs('Reconnecting…','bad');retry()});conn.on('error',()=>retry())};
@@ -535,7 +546,7 @@ send({cmd:'hello'});
 if(window.Peer)connect();else addEventListener('peerjs',connect,{once:true});
 }}
 </script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async onload="window.dispatchEvent(new Event('peerjs'))"></script>
+<script src="https://unpkg.com/nosleep.js@0.12.0/dist/NoSleep.min.js"></script><script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async onload="window.dispatchEvent(new Event('peerjs'))"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" async></script>
 </body>
 </html>
