@@ -11,35 +11,39 @@
   :root { --red: rgb(60 0 0); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #keep { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: fill; background: #000; pointer-events: none; }
+  #keep[hidden] { display: none; }
   #stage {
     position: fixed; top: 50%; left: 50%; width: 100vw; height: 100dvh;
     transform: translate(-50%, -50%);
-    display: flex; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
   /* Stay horizontal even when the phone is held upright */
   @media (orientation: portrait) {
     #stage { width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
   }
   #clock { width: 86%; height: 76%; fill: var(--red); }
-  #stage:has(#panel:not([hidden])) #clock { height: 56%; margin-bottom: 12vmin; }
+  #stage:has(#panel:not([hidden])) #clock { flex: 1; min-height: 0; margin-top: 6vmin; }
   #clock .off { visibility: hidden; }
   #panel {
-    position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 24px;
+    position: relative; width: 100%; padding: 14px 24px;
     display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; justify-content: center;
     background: #000; color: #a00000; font: 16px system-ui, sans-serif;
   }
   #panel[hidden] { display: none; }
-  label, button { min-height: 44px; display: flex; align-items: center; gap: 10px; }
+  label, button, #download { min-height: 44px; display: flex; align-items: center; gap: 10px; }
   input { appearance: none; margin: 0; background: #000; }
   input[type=checkbox] { width: 22px; height: 22px; border: 2px solid #700000; border-radius: 4px; }
   input[type=checkbox]:checked { background: #a00000; box-shadow: inset 0 0 0 3px #000; }
   input[type=range] { width: 170px; height: 44px; background: linear-gradient(#500000, #500000) center / 100% 4px no-repeat; }
   input[type=range]::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #a00000; }
-  button { background: none; color: inherit; font: inherit; border: 1px solid #500000; border-radius: 6px; padding: 0 14px; }
+  button, #download { background: none; color: inherit; font: inherit; text-decoration: none; border: 1px solid #500000; border-radius: 6px; padding: 0 14px; }
   :focus-visible { outline: 2px solid #a00000; outline-offset: 2px; }
 </style>
 </head>
 <body>
+<!-- Black video: keeps the screen on where the Wake Lock API is missing -->
+<video id="keep" muted loop playsinline hidden disablepictureinpicture aria-hidden="true" src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAO4EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggOi7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiEDDiAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYhomZycIoUOjZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgibCBQLqBJJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYhomZycIoUOjWfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MTAuMDAwMDAwMDAwAB9DtnVBHOeBAKOogQAAgLACAJ0BKkAAJAAARwiFhYiFhIgCAgAGjk/Mx5vxWAD+/6tQgKOWgQH0ANEBAAEQEAAYABhYL/QACIwAAKOWgQPoANEBAAEQEAAYABhYL/QACIwAAKOWgQXcANEBAAEQEAAYABhYL/QACIwAAKOWgQfQANEBAAEQEAAYABhYL/QACIwAAKOWgQnEANEBAAEQEAAYABhYL/QACIwAAKOWgQu4ANEBAAEQEAAYABhYL/QACIwAAKOVgQ2sALEBAAEQEBRgAGFgv9AAIjAAo5aBD6AA0QEAARAQABgAGFgv9AAIjAAAo5aBEZQA0QEAARAQABgAGFgv9AAIjAAAo5aBE4gA0QEAARAQABgAGFgv9AAIjAAAH0O2dUDb54IVfKOWgQAAANEBAAEQEAAYABhYL/QACIwAAKOWgQH0ANEBAAEQEAAYABhYL/QACIwAAKOWgQPoANEBAAEQEAAYABhYL/QACIwAAKOWgQXcANEBAAEQEAAYABhYL/QACIwAAKOWgQfQANEBAAEQEAAYABhYL/QACIwAAKOWgQnEANEBAAEQEAAYABhYL/QACIwAAKOWgQu4ANEBAAEQEAAYABhYL/QACIwAAKOVgQ2sALEBAAEQEBRgAGFgv9AAIjAAo5aBD6AA0QEAARAQABgAGFgv9AAIjAAAHFO7a5G7j7OBALeK94EB8YIBn/CBAw=="></video>
 <div id="stage">
   <svg id="clock" viewBox="0 0 500 180" role="img" aria-label="Clock"></svg>
   <div id="panel" hidden>
@@ -47,6 +51,7 @@
     <label><input id="awake" type="checkbox"> <span id="awakeText">Keep screen on</span></label>
     <label><input id="h24" type="checkbox"> 24-hour</label>
     <button id="full" type="button">Full screen</button>
+    <a id="download" href="dim-red-clock.html" download>Download offline file</a>
   </div>
 </div>
 <script>
@@ -91,22 +96,30 @@ function draw() {
 }
 
 let lock = null, pending = false;
+const video = $('keep');
+const label = ok => { $('awakeText').textContent = 'Keep screen on' + (ok ? '' : ' (not available here)'); };
+function stopVideo() { video.pause(); video.hidden = true; }
+async function playVideo() {
+  if (!video.hidden && !video.paused) return;
+  video.hidden = false;
+  try { await video.play(); label(true); } catch { if (s.awake) label(false); }
+}
 async function updateLock() {
-  if (!('wakeLock' in navigator)) {
-    $('awake').disabled = true; $('awake').checked = false;
-    $('awakeText').textContent = 'Keep screen on (unsupported)';
+  if (!s.awake) {
+    stopVideo(); label(true);
+    const l = lock; lock = null;
+    if (l) await l.release();
     return;
   }
-  if (!s.awake) { const l = lock; lock = null; if (l) await l.release(); return; }
   if (lock || pending || document.visibilityState !== 'visible') return;
   pending = true;
   try {
     const l = await navigator.wakeLock.request('screen');
     lock = l;
-    l.addEventListener('release', () => { if (lock === l) lock = null; });
-    $('awakeText').textContent = 'Keep screen on';
+    l.addEventListener('release', () => { if (lock === l) { lock = null; setTimeout(updateLock, 500); } });
+    stopVideo(); label(true);
   } catch {
-    $('awakeText').textContent = 'Keep screen on (blocked: check battery saver)';
+    if (s.awake) await playVideo();
   }
   pending = false;
   if (!s.awake) updateLock();
